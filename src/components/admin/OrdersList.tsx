@@ -23,7 +23,12 @@ export const OrdersList: React.FC = () => {
   const filteredOrders = orders.filter((order) => {
     const matchesFilter =
       activeFilter === 'all' ||
-      (activeFilter === 'pending' && (order.status === 'pending' || order.status === 'in_preparation')) ||
+      (activeFilter === 'pending' &&
+        (order.status === 'confirmed' ||
+          order.status === 'preparing' ||
+          order.status === 'ready' ||
+          order.status === 'pending' ||
+          order.status === 'in_preparation')) ||
       (activeFilter === 'delivered' && (order.status === 'delivered' || order.status === 'paid'));
 
     const query = searchTerm.trim().toLowerCase();
@@ -38,7 +43,14 @@ export const OrdersList: React.FC = () => {
     return matchesFilter && matchesSearch;
   });
 
-  const pendingCount = orders.filter((o) => o.status === 'pending' || o.status === 'in_preparation').length;
+  const pendingCount = orders.filter(
+    (o) =>
+      o.status === 'confirmed' ||
+      o.status === 'preparing' ||
+      o.status === 'ready' ||
+      o.status === 'pending' ||
+      o.status === 'in_preparation'
+  ).length;
   const deliveredCount = orders.filter((o) => o.status === 'delivered' || o.status === 'paid').length;
 
   const handleRefresh = () => {
@@ -167,7 +179,12 @@ export const OrdersList: React.FC = () => {
                     .map((item) => `${toPersianDigits(item.quantity)}× ${item.name}`)
                     .join('، ');
 
-                  const isPending = order.status === 'pending' || order.status === 'in_preparation';
+                  const isPending =
+                    order.status === 'confirmed' ||
+                    order.status === 'preparing' ||
+                    order.status === 'ready' ||
+                    order.status === 'pending' ||
+                    order.status === 'in_preparation';
                   const isCancelled = order.dbStatus === 'cancelled';
                   const isPaid = order.dbStatus === 'paid';
 

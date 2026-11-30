@@ -14,6 +14,8 @@ export interface MenuItem {
   showInQR: boolean;
 }
 
+export type StaffRole = 'admin' | 'waiter' | 'barista';
+
 export interface Waiter {
   id: string;
   name: string;
@@ -26,6 +28,8 @@ export interface Waiter {
   todayOrders: number;
   monthOrders: number;
   isActive?: boolean;
+  role?: StaffRole;
+  isAvailable?: boolean;
 }
 
 export interface OrderItem {
@@ -46,10 +50,22 @@ export interface Order {
   tableNumber: number;
   waiterName: string;
   waiterCode: string;
-  status: 'pending' | 'in_preparation' | 'delivered' | 'paid' | 'cancelled';
+  status:
+    | 'confirmed'
+    | 'preparing'
+    | 'ready'
+    | 'delivered'
+    | 'paid'
+    | 'cancelled'
+    | 'pending'
+    | 'in_preparation';
   time: string;
   date: string;
   createdAt?: string;
+  /** ویترِ در دسترسی که سفارش آماده به او اختصاص یافته است. */
+  assignedWaiterId?: string | null;
+  readyAt?: string;
+  deliveryCallSentAt?: string;
   items: OrderItem[];
   subtotal: number;
   tax: number;
@@ -97,7 +113,41 @@ export interface WaiterSession {
     name: string;
     code: string;
     shift: string;
+    role?: StaffRole;
+    isAvailable?: boolean;
   };
+}
+
+/** سفارش در صف باریستا؛ قیمت به عمد ارسال/نمایش نمیشود. */
+export interface BaristaOrderItem {
+  name: string;
+  quantity: number;
+  ingredients?: string;
+}
+
+export interface BaristaOrder {
+  id: string;
+  number: number;
+  status: 'confirmed' | 'preparing' | 'sent_to_admin' | 'in_preparation';
+  tableNumber: number;
+  note?: string;
+  createdAt: string;
+  driverName?: string;
+  items: BaristaOrderItem[];
+}
+
+/** فراخوان تحویل اختصاصیافته به ویتر. */
+export interface DeliveryCall {
+  id: string;
+  orderId: string;
+  number: number;
+  tableNumber: number;
+  note?: string;
+  createdAt: string;
+  readyAt?: string;
+  callId?: string;
+  calledAt?: string;
+  items: BaristaOrderItem[];
 }
 
 export interface CustomerSession {

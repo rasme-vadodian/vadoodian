@@ -74,7 +74,7 @@ export const WaiterPinLogin: React.FC = () => {
               <span className="material-symbols-outlined text-sm">badge</span>
             </span>
           </div>
-          <h1 className="text-3xl font-bold text-[#002252] leading-tight">ورود مهمانداران سالن</h1>
+          <h1 className="text-3xl font-bold text-[#002252] leading-tight">ورود پرسنل سالن</h1>
           <p className="text-lg text-[#835428] font-bold">کافه و موزه تاریخی ودودیان</p>
         </div>
 
@@ -190,7 +190,7 @@ export const WaiterPinLogin: React.FC = () => {
           >
             <span className="material-symbols-outlined text-2xl">login</span>
             <span className="text-xl font-bold tracking-wide">
-              {isLoggingIn ? 'در حال ورود به سالن...' : 'ورود به شیفت و سالن'}
+              {isLoggingIn ? 'در حال ورود...' : 'ورود به شیفت (ویتر / باریستا)'}
             </span>
           </button>
         </form>
@@ -201,7 +201,8 @@ export const WaiterPinLogin: React.FC = () => {
         <div className="bg-[#FAF2EC] rounded-xl p-2.5 flex items-start gap-2 text-[#6E6B67] border border-[#EADBCE] text-xs">
           <span className="material-symbols-outlined text-[#BD8655] text-lg shrink-0 mt-0.5">info</span>
           <p className="leading-snug">
-            کد پرسنلی و پین خود را از مدیر عمارت دریافت کنید. پس از چند تلاش ناموفق،
+            ویتر و باریستا هر دو با کد پرسنلی و پین وارد میشوند. کد و پین خود را از مدیر عمارت
+            دریافت کنید. پس از چند تلاش ناموفق،
             ورود موقتاً محدود می‌شود.
           </p>
         </div>

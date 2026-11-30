@@ -19,10 +19,15 @@ export const LiveTablesMonitoring: React.FC = () => {
   const [callModalOpen, setCallModalOpen] = useState(false);
   const [selectedTableForCall, setSelectedTableForCall] = useState<number>(4);
 
+  const isNewStatus = (status: Order['status']) =>
+    status === 'pending' || status === 'confirmed';
+  const isPrepStatus = (status: Order['status']) =>
+    status === 'in_preparation' || status === 'preparing' || status === 'ready';
+
   // Filter orders
   const filteredOrders = orders.filter((order) => {
-    if (activeFilter === 'urgent') return order.status === 'pending';
-    if (activeFilter === 'prep') return order.status === 'in_preparation';
+    if (activeFilter === 'urgent') return isNewStatus(order.status);
+    if (activeFilter === 'prep') return isPrepStatus(order.status);
     return true;
   });
 
@@ -32,8 +37,8 @@ export const LiveTablesMonitoring: React.FC = () => {
     setCallModalOpen(false);
   };
 
-  const pendingCount = orders.filter((o) => o.status === 'pending').length;
-  const prepCount = orders.filter((o) => o.status === 'in_preparation').length;
+  const pendingCount = orders.filter((o) => isNewStatus(o.status)).length;
+  const prepCount = orders.filter((o) => isPrepStatus(o.status)).length;
 
   const validOrders = orders.filter((o) => o.dbStatus !== 'cancelled');
   const todayOrders = validOrders.filter((o) => {
@@ -222,7 +227,7 @@ export const LiveTablesMonitoring: React.FC = () => {
         {/* Order Cards 2-Col Grid */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
           {filteredOrders.map((order) => {
-            const isNew = order.status === 'pending';
+            const isNew = isNewStatus(order.status);
 
             return (
               <div

@@ -11,6 +11,7 @@ import {
   type DbStaff,
   type DbTable,
 } from './mappers';
+import { notifyOrdersChanged } from './realtime';
 
 /**
  * لایه داده ادمین.
@@ -40,7 +41,7 @@ export async function fetchAdminBoard(): Promise<AdminBoard> {
       supabase
         .from('orders')
         .select(
-          'id,number,status,subtotal,tax,service_fee,total,note,created_at,table_id,waiter_id,payment_method'
+          'id,number,status,subtotal,tax,service_fee,total,note,created_at,table_id,waiter_id,assigned_waiter_id,payment_method'
         )
         .gte('created_at', since)
         .order('created_at', { ascending: false }),
@@ -49,7 +50,7 @@ export async function fetchAdminBoard(): Promise<AdminBoard> {
         .select('order_id,name,unit_price,quantity,ingredients,menu_item_id'),
       supabase
         .from('staff')
-        .select('id,full_name,code,shift,is_active,role')
+        .select('id,full_name,code,shift,is_active,is_available,role')
         .order('full_name'),
       supabase
         .from('tables')
@@ -124,7 +125,7 @@ export async function fetchAdminBoard(): Promise<AdminBoard> {
   }
 
   const staff = staffRows
-    .filter((row) => row.role === 'waiter')
+    .filter((row) => row.role === 'waiter' || row.role === 'barista')
     .map((row) => mapStaff(row, statsByStaff.get(row.id)));
 
   return { orders, tables, calls, staff };
@@ -164,17 +165,26 @@ export async function createAdminCall(
   if (!payload?.ok) throw new Error(payload?.message || 'ارسال فراخوان ناموفق بود.');
 }
 
+/** نام مستعار وضعیتهای قدیمی را به زنجیره confirmed→preparing→ready→delivered هدایت میکند. */
+function canonicalStatus(status: string): string {
+  if (status === 'pending' || status === 'sent_to_admin') return 'confirmed';
+  if (status === 'in_preparation') return 'preparing';
+  return status;
+}
+
 export async function updateAdminOrderStatus(
   orderId: string,
   status: string
 ): Promise<void> {
   const { data, error } = await supabase.rpc('admin_update_order_status', {
     p_order_id: orderId,
-    p_status: status,
+    p_status: canonicalStatus(status),
   });
   if (error) throw new Error(error.message);
   const payload = data as { ok?: boolean; message?: string };
   if (!payload?.ok) throw new Error(payload?.message || 'تغییر وضعیت ناموفق بود.');
+
+  notifyOrdersChanged();
 }
 
 export async function upsertWaiter(input: {
@@ -184,16 +194,29 @@ export async function upsertWaiter(input: {
   pin?: string;
   shift: string;
 }): Promise<void> {
-  const { data, error } = await supabase.rpc('admin_upsert_waiter', {
+  await upsertStaff({ ...input, role: 'waiter' });
+}
+
+/** ثبت/ویرایش پرسنل با نقش ویتر یا باریستا (هر دو با کد پرسنلی + پین وارد میشوند). */
+export async function upsertStaff(input: {
+  id?: string;
+  name: string;
+  code: string;
+  pin?: string;
+  shift: string;
+  role?: 'waiter' | 'barista';
+}): Promise<void> {
+  const { data, error } = await supabase.rpc('admin_upsert_staff', {
     p_id: input.id ?? null,
     p_name: input.name,
     p_code: input.code,
     p_pin: input.pin ?? '',
     p_shift: input.shift,
+    p_role: input.role ?? 'waiter',
   });
   if (error) throw new Error(error.message);
   const payload = data as { ok?: boolean; message?: string };
-  if (!payload?.ok) throw new Error(payload?.message || 'ذخیره ویتر ناموفق بود.');
+  if (!payload?.ok) throw new Error(payload?.message || 'ذخیره پرسنل ناموفق بود.');
 }
 
 export async function setWaiterPin(id: string, pin: string): Promise<void> {

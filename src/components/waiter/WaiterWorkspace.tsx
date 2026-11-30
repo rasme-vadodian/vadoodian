@@ -1,9 +1,20 @@
-import React, { useState } from 'react';
+﻿import React, { useCallback, useEffect, useState } from 'react';
 import { useApp } from '../../context/AppContext';
+import type { DeliveryCall, StaffRole } from '../../types';
+import {
+  fetchStaffProfile,
+  fetchWaiterDeliveries,
+  markDeliveryDelivered,
+  setWaiterAvailability,
+} from '../../shared/api/waiter';
+import { subscribeToOrders } from '../../shared/api/realtime';
+import { BaristaWorkspace } from '../barista/BaristaWorkspace';
 
 const statusLabel: Record<string, { label: string; className: string }> = {
-  sent_to_admin: { label: 'در انتظار تایید', className: 'bg-amber-50 text-amber-800 border-amber-200' },
-  pending: { label: 'در انتظار تایید', className: 'bg-amber-50 text-amber-800 border-amber-200' },
+  sent_to_admin: { label: 'در صف باریستا', className: 'bg-amber-50 text-amber-800 border-amber-200' },
+  confirmed: { label: 'در صف باریستا', className: 'bg-amber-50 text-amber-800 border-amber-200' },
+  pending: { label: 'در صف باریستا', className: 'bg-amber-50 text-amber-800 border-amber-200' },
+  preparing: { label: 'در حال آمادهسازی', className: 'bg-blue-50 text-blue-800 border-blue-200' },
   in_preparation: { label: 'در حال آماده‌سازی', className: 'bg-blue-50 text-blue-800 border-blue-200' },
   ready: { label: 'آماده سرو', className: 'bg-emerald-50 text-emerald-800 border-emerald-200' },
   delivered: { label: 'تحویل شده', className: 'bg-emerald-50 text-emerald-800 border-emerald-200' },
@@ -21,6 +32,7 @@ const tableStatusMeta: Record<string, { label: string; className: string }> = {
 export const WaiterWorkspace: React.FC = () => {
   const {
     activeWaiter,
+    waiterSession,
     calls,
     orders,
     tables,
@@ -38,6 +50,88 @@ export const WaiterWorkspace: React.FC = () => {
 
   const [manualTableNumber, setManualTableNumber] = useState('');
   const [busyCallId, setBusyCallId] = useState<string | null>(null);
+
+  const [staffRole, setStaffRole] = useState<StaffRole | null>(null);
+  const [isAvailable, setIsAvailable] = useState(true);
+  const [deliveries, setDeliveries] = useState<DeliveryCall[]>([]);
+  const [busyDeliveryId, setBusyDeliveryId] = useState<string | null>(null);
+
+  const token = waiterSession?.token;
+
+  // باریستا همان مسیر ورود را استفاده میکند؛ پنل خودش را در اینجا انتخاب میکند.
+  useEffect(() => {
+    if (!token) return;
+    let active = true;
+    fetchStaffProfile(token)
+      .then((profile) => {
+        if (!active || !profile) return;
+        setStaffRole(profile.role);
+        setIsAvailable(profile.isAvailable);
+      })
+      .catch(() => {
+        // در صورت قطع شبکه، نقش ویتر به عنوان پیشفرض باقی میماند.
+      });
+    return () => {
+      active = false;
+    };
+  }, [token]);
+
+  const loadDeliveries = useCallback(async () => {
+    if (!token) return;
+    try {
+      setDeliveries(await fetchWaiterDeliveries(token));
+    } catch (error) {
+      console.warn('بارگذاری فراخوانهای تحویل ناموفق بود.', error);
+    }
+  }, [token]);
+
+  useEffect(() => {
+    if (staffRole !== 'waiter') return;
+    void loadDeliveries();
+
+    const unsubscribe = subscribeToOrders(
+      () => void loadDeliveries(),
+      () => void loadDeliveries()
+    );
+    const refreshId = window.setInterval(() => void loadDeliveries(), 5000);
+
+    return () => {
+      unsubscribe();
+      window.clearInterval(refreshId);
+    };
+  }, [staffRole, loadDeliveries]);
+
+  const handleToggleAvailability = async () => {
+    if (!token) return;
+    const next = !isAvailable;
+    setIsAvailable(next);
+    try {
+      await setWaiterAvailability(token, next);
+      showToast(
+        next ? 'در دسترس' : 'در دسترس نیستید',
+        next
+          ? 'سفارشهای آماده دوباره به شما اختصاص داده میشود.'
+          : 'دیگر سفارشی به شما اختصاص داده نخواهد شد.'
+      );
+    } catch (error) {
+      setIsAvailable(!next);
+      showToast('خطا', error instanceof Error ? error.message : 'تغییر وضعیت ناموفق بود.');
+    }
+  };
+
+  const handleDelivered = async (delivery: DeliveryCall) => {
+    if (!token || busyDeliveryId) return;
+    setBusyDeliveryId(delivery.id);
+    try {
+      await markDeliveryDelivered(token, delivery.orderId);
+      setDeliveries((prev) => prev.filter((item) => item.id !== delivery.id));
+      showToast('تحویل ثبت شد', `سفارش میز ${toPersianDigits(delivery.tableNumber)} تحویل داده شد.`);
+    } catch (error) {
+      showToast('خطا', error instanceof Error ? error.message : 'ثبت تحویل ناموفق بود.');
+    } finally {
+      setBusyDeliveryId(null);
+    }
+  };
 
   const pendingCalls = calls.filter((c) => c.status === 'pending');
   const activeOrders = orders.filter(
@@ -70,6 +164,9 @@ export const WaiterWorkspace: React.FC = () => {
     resolveCall(callId);
     window.setTimeout(() => setBusyCallId(null), 800);
   };
+
+  // باریستا با همان کد و پین وارد میشود، اما پنل مخصوص خود را میبیند.
+  if (staffRole === 'barista') return <BaristaWorkspace />;
 
   return (
     <div className="w-full max-w-md mx-auto min-h-screen flex flex-col bg-[#FFF8F4] relative overflow-hidden pb-24 select-none">
@@ -155,6 +252,135 @@ export const WaiterWorkspace: React.FC = () => {
       </section>
 
       <main className="px-4 mt-3 space-y-5 flex-1">
+        {/* Availability Switch */}
+        <section
+          className={`rounded-2xl border p-3.5 flex items-center justify-between gap-3 ${
+            isAvailable
+              ? 'bg-emerald-50 border-emerald-200'
+              : 'bg-amber-50 border-amber-200'
+          }`}
+        >
+          <div className="flex items-center gap-3 min-w-0">
+            <div
+              className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${
+                isAvailable ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-800'
+              }`}
+            >
+              <span className="material-symbols-outlined text-2xl">
+                {isAvailable ? 'person_online' : 'person_off'}
+              </span>
+            </div>
+            <div className="min-w-0">
+              <h3 className="font-bold text-base text-[#1E1B18] leading-tight">
+                {isAvailable ? 'در دسترس' : 'در دسترس نیستید'}
+              </h3>
+              <p className="text-xs text-[#6E6B67] leading-snug">
+                {isAvailable
+                  ? 'سفارشهای آماده به صورت چرخشی به شما اختصاص مییابد.'
+                  : 'در استراحت هستید؛ سفارشی به شما اختصاص داده نخواهد شد.'}
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            role="switch"
+            aria-checked={isAvailable}
+            onClick={() => void handleToggleAvailability()}
+            className={`shrink-0 w-14 h-8 rounded-full p-1 flex items-center transition-colors cursor-pointer ${
+              isAvailable ? 'bg-emerald-600' : 'bg-amber-500'
+            }`}
+            title="تغییر در دسترس بودن"
+          >
+            <span
+              className={`w-6 h-6 rounded-full bg-white shadow-sm transform transition-transform ${
+                isAvailable ? '-translate-x-6' : 'translate-x-0'
+              }`}
+            />
+          </button>
+        </section>
+
+        {/* Ready Delivery Calls */}
+        <section className="space-y-2.5">
+          <div className="flex items-center justify-between px-1">
+            <div className="flex items-center gap-2">
+              <span className="material-symbols-outlined text-emerald-700 text-xl">room_service</span>
+              <h3 className="font-bold text-lg text-[#002252] leading-tight">فراخوان تحویل سفارش</h3>
+            </div>
+            <span className="text-xs bg-emerald-100 text-emerald-800 px-2.5 py-0.5 rounded-full font-bold">
+              {toPersianDigits(deliveries.length)} آماده
+            </span>
+          </div>
+
+          {deliveries.length === 0 ? (
+            <p className="text-center text-sm text-[#6E6B67] py-4 bg-white border border-[#EADBCE] rounded-2xl">
+              سفارش آمادهای به شما اختصاص نیافته است.
+            </p>
+          ) : (
+            deliveries.map((delivery) => (
+              <article
+                key={delivery.id}
+                className="rounded-2xl bg-white border border-emerald-300 p-4 shadow-xs space-y-3"
+              >
+                <div className="flex items-start justify-between gap-2 border-b border-[#EADBCE] pb-2.5">
+                  <div className="flex items-center gap-2.5">
+                    <div className="px-3 py-1.5 rounded-xl bg-emerald-700 text-white flex items-baseline gap-1">
+                      <span className="text-xs font-medium">میز</span>
+                      <span className="text-xl font-bold font-mono leading-none">
+                        {toPersianDigits(delivery.tableNumber)}
+                      </span>
+                    </div>
+                    <div>
+                      <h4 className="font-bold text-base text-[#1E1B18] leading-tight">
+                        فراخوان تحویل فیش #{toPersianDigits(delivery.number)}
+                      </h4>
+                      <span className="text-xs text-[#6E6B67]">
+                        {delivery.calledAt || delivery.readyAt
+                          ? `آماده شده ${new Date(delivery.readyAt || delivery.calledAt || '').toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit' })}`
+                          : 'همین حالا'}
+                      </span>
+                    </div>
+                  </div>
+                  <span className="text-[11px] px-2 py-0.5 rounded-full border font-bold shrink-0 bg-emerald-50 text-emerald-800 border-emerald-200">
+                    ready
+                  </span>
+                </div>
+
+                <div className="space-y-1.5">
+                  {delivery.items.map((item, index) => (
+                    <div
+                      key={`${delivery.id}-${index}`}
+                      className="flex items-center justify-between gap-2 text-sm bg-[#FAF2EC] border border-[#EADBCE]/60 rounded-xl px-2.5 py-1.5"
+                    >
+                      <span className="font-bold text-[#1E1B18] truncate">{item.name}</span>
+                      <span className="text-[#835428] font-mono font-bold shrink-0">
+                        ×{toPersianDigits(item.quantity)}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+
+                {delivery.note && (
+                  <div className="flex items-start gap-2 rounded-xl bg-amber-50 border border-amber-200 px-3 py-2 text-amber-900 text-sm">
+                    <span className="material-symbols-outlined text-lg shrink-0">stylus_note</span>
+                    <span>{delivery.note}</span>
+                  </div>
+                )}
+
+                <button
+                  type="button"
+                  disabled={busyDeliveryId === delivery.id}
+                  onClick={() => void handleDelivered(delivery)}
+                  className="w-full py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer disabled:opacity-60"
+                >
+                  <span className="material-symbols-outlined text-lg">check_circle</span>
+                  <span>تحویل داده شد</span>
+                </button>
+              </article>
+            ))
+          )}
+        </section>
+
         {/* Calls */}
         <section className="space-y-2.5">
           <div className="flex items-center justify-between px-1">
@@ -301,11 +527,12 @@ export const WaiterWorkspace: React.FC = () => {
               const nextAction = (() => {
                 switch (order.dbStatus) {
                   case 'sent_to_admin':
-                    return { label: 'تایید و شروع آماده‌سازی', next: 'in_preparation' as const, icon: 'room_service' };
+                  case 'confirmed':
                   case 'in_preparation':
-                    return { label: 'آماده سرو', next: 'ready' as const, icon: 'local_cafe' };
+                  case 'preparing':
                   case 'ready':
-                    return { label: 'تحویل به میز', next: 'delivered' as const, icon: 'room_service' };
+                    // شروع و آماده اعلام کردن بر عهده باریستاست؛ تحویل از بخش فراخوانها ثبت میشود.
+                    return null;
                   case 'delivered':
                     return { label: 'تسویه و بستن فیش', next: 'paid' as const, icon: 'payments' };
                   default:

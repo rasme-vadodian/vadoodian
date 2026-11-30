@@ -1,11 +1,14 @@
 import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { Waiter } from '../../types';
+import { upsertStaff } from '../../shared/api/admin';
+
+type StaffRoleOption = 'waiter' | 'barista';
 
 export const StaffPerformance: React.FC = () => {
   const {
     waiters,
-    saveWaiter,
+    refreshData,
     updateWaiterPin,
     deleteWaiter,
     toPersianDigits,
@@ -19,6 +22,7 @@ export const StaffPerformance: React.FC = () => {
   const [code, setCode] = useState('');
   const [pin, setPin] = useState('');
   const [shift, setShift] = useState('شیفت عصر (۱۶:۰۰ الی ۲۴:۰۰)');
+  const [role, setRole] = useState<StaffRoleOption>('waiter');
 
   // Quick pin editing state map
   const [pinInputs, setPinInputs] = useState<{ [code: string]: string }>({});
@@ -37,18 +41,30 @@ export const StaffPerformance: React.FC = () => {
       return;
     }
 
-    saveWaiter({
+    void upsertStaff({
       id: editingId,
       name: name.trim(),
       code: code.trim(),
       pin: pin.trim(),
-      shift
-    });
+      shift,
+      role,
+    })
+      .then(() => {
+        showToast(
+          'ذخیره پرسنل',
+          `${role === 'barista' ? 'باریستا' : 'ویتر'} ${name.trim()} با موفقیت ذخیره شد.`
+        );
+        refreshData();
+      })
+      .catch((error: unknown) => {
+        showToast('خطا', error instanceof Error ? error.message : 'ذخیره پرسنل ناموفق بود.');
+      });
 
     // Reset form
     setName('');
     setCode('');
     setPin('');
+    setRole('waiter');
     setEditingId(undefined);
     setFormMode('create');
   };
@@ -58,6 +74,7 @@ export const StaffPerformance: React.FC = () => {
     setCode(waiter.code);
     setPin('');
     setShift(waiter.shift);
+    setRole(waiter.role === 'barista' ? 'barista' : 'waiter');
     setEditingId(waiter.id);
     setFormMode('edit');
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -102,7 +119,7 @@ export const StaffPerformance: React.FC = () => {
               {formMode === 'create' ? 'person_add' : 'edit_square'}
             </span>
             <h2 className="text-2xl font-bold text-[#002252]">
-              {formMode === 'create' ? 'ثبت ویتر جدید' : `ویرایش مشخصات ویتر: ${name}`}
+              {formMode === 'create' ? 'ثبت پرسنل جدید' : `ویرایش مشخصات ویتر: ${name}`}
             </h2>
           </div>
 
@@ -115,6 +132,7 @@ export const StaffPerformance: React.FC = () => {
                 setName('');
                 setCode('');
                 setPin('');
+                setRole('waiter');
               }}
               className="text-sm text-[#835428] font-bold hover:underline cursor-pointer"
             >
@@ -175,6 +193,22 @@ export const StaffPerformance: React.FC = () => {
               />
             </div>
 
+            {/* Role */}
+            <div className="flex flex-col gap-1.5">
+              <label className="text-base font-bold text-[#1E1B18] flex items-center gap-1.5">
+                <span className="material-symbols-outlined text-base text-[#BD8655]">badge</span>
+                <span>نقش پرسنل</span>
+              </label>
+              <select
+                value={role}
+                onChange={(e) => setRole(e.target.value as StaffRoleOption)}
+                className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF2EC]/50 border border-[#EADBCE] text-base text-[#1E1B18] outline-none focus:bg-white focus:border-[#002252] transition-all font-bold"
+              >
+                <option value="waiter">ویتر (سرو سالن)</option>
+                <option value="barista">باریستا (آمادهسازی سفارش)</option>
+              </select>
+            </div>
+
             {/* Shift */}
             <div className="flex flex-col gap-1.5">
               <label className="text-base font-bold text-[#1E1B18] flex items-center gap-1.5">
@@ -205,7 +239,7 @@ export const StaffPerformance: React.FC = () => {
                 className="flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl bg-[#002252] hover:bg-[#00377B] text-white text-lg font-bold shadow-md transition-all cursor-pointer"
               >
                 <span className="material-symbols-outlined text-xl">save</span>
-                <span>{formMode === 'create' ? 'ثبت ویتر جدید' : 'ذخیره تغییرات ویتر'}</span>
+                <span>{formMode === 'create' ? 'ثبت پرسنل جدید' : 'ذخیره تغییرات پرسنل'}</span>
               </button>
             </div>
           </div>
@@ -232,6 +266,7 @@ export const StaffPerformance: React.FC = () => {
               <tr className="bg-[#FAF2EC]/80 text-[#002252] border-b border-[#EADBCE] text-lg font-bold">
                 <th className="py-3.5 px-6">نام و نام خانوادگی</th>
                 <th className="py-3.5 px-4 text-center">کد کاربری</th>
+                <th className="py-3.5 px-4 text-center">نقش</th>
                 <th className="py-3.5 px-4 text-center">شیفت کاری</th>
                 <th className="py-3.5 px-4 text-center">سفارش‌های ثبت‌شده</th>
                 <th className="py-3.5 px-4 text-center">مجموع فروش (تومان)</th>
@@ -262,6 +297,21 @@ export const StaffPerformance: React.FC = () => {
 
                     <td className="py-4 px-4 text-center font-bold text-[#002252] text-xl font-mono">
                       {waiter.code}
+                    </td>
+
+                    <td className="py-4 px-4 text-center">
+                      <span
+                        className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-bold ${
+                          waiter.role === 'barista'
+                            ? 'bg-[#2B1D16] text-white'
+                            : 'bg-[#FFDCC1] text-[#835428]'
+                        }`}
+                      >
+                        <span className="material-symbols-outlined text-sm">
+                          {waiter.role === 'barista' ? 'local_cafe' : 'room_service'}
+                        </span>
+                        {waiter.role === 'barista' ? 'باریستا' : 'ویتر'}
+                      </span>
                     </td>
 
                     <td className="py-4 px-4 text-center text-sm text-[#6E6B67]">

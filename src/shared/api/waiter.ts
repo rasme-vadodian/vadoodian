@@ -1,6 +1,15 @@
-import { supabase } from './supabase';
-import type { Order, TableItem, WaiterCall, WaiterSession } from '../../types';
+﻿import { supabase } from './supabase';
+import type {
+  DeliveryCall,
+  Order,
+  StaffRole,
+  TableItem,
+  WaiterCall,
+  WaiterSession,
+} from '../../types';
 import { mapCall, mapOrder, mapStaff, mapTableStatus } from './mappers';
+import { notifyOrdersChanged } from './realtime';
+import { notifyBoard } from '../realtime/board';
 
 /**
  * لایه داده ویتر.
@@ -18,9 +27,25 @@ export interface WaiterLoginResult {
   message?: string;
 }
 
+export interface StaffProfile {
+  id: string;
+  name: string;
+  code: string;
+  shift: string;
+  role: StaffRole;
+  isAvailable: boolean;
+}
+
 export interface WaiterState {
   ok: boolean;
-  staff?: { id: string; name: string; code: string; shift: string };
+  staff?: {
+    id: string;
+    name: string;
+    code: string;
+    shift: string;
+    role?: StaffRole;
+    isAvailable?: boolean;
+  };
   tables?: TableItem[];
   calls?: WaiterCall[];
   orders?: Order[];
@@ -29,7 +54,14 @@ export interface WaiterState {
 
 interface RawWaiterState {
   ok: boolean;
-  staff?: { id: string; name: string; code: string; shift: string };
+  staff?: {
+    id: string;
+    name: string;
+    code: string;
+    shift: string;
+    role?: StaffRole;
+    isAvailable?: boolean;
+  };
   tables?: Array<{
     id: number;
     dbId: string;
@@ -89,6 +121,60 @@ export function clearStoredWaiter(): void {
   localStorage.removeItem(STORAGE_KEY);
 }
 
+/** هویت پرسنل واردشده (نقش + در دسترس بودن) از سرور خوانده میشود. */
+export async function fetchStaffProfile(token: string): Promise<StaffProfile | null> {
+  const { data, error } = await supabase.rpc('staff_profile', { p_token: token });
+  if (error) throw new Error(error.message);
+
+  const payload = data as {
+    ok?: boolean;
+    id?: string;
+    name?: string;
+    code?: string;
+    shift?: string;
+    role?: string;
+    isAvailable?: boolean;
+  };
+  if (!payload?.ok || !payload.id) return null;
+
+  return {
+    id: payload.id,
+    name: payload.name ?? '',
+    code: payload.code ?? '',
+    shift: payload.shift ?? '',
+    role: payload.role === 'barista' || payload.role === 'admin' ? payload.role : 'waiter',
+    isAvailable: payload.isAvailable !== false,
+  };
+}
+
+/** ویتر هنگام رفتن به سرویس یا استراحت در دسترس بودن خود را تغییر میدهد. */
+export async function setWaiterAvailability(
+  token: string,
+  isAvailable: boolean
+): Promise<boolean> {
+  const { data, error } = await supabase.rpc('waiter_set_availability', {
+    p_token: token,
+    p_available: isAvailable,
+  });
+  if (error) throw new Error(error.message);
+
+  const payload = data as { ok?: boolean; message?: string; isAvailable?: boolean };
+  if (!payload?.ok) throw new Error(payload?.message || 'تغییر وضعیت ناموفق بود.');
+
+  // نشست محلی را هم بهروز میکنیم تا بعد از تازهسازی وضعیت حفظ شود.
+  const stored = readStoredWaiter();
+  if (stored) {
+    storeWaiter({
+      ...stored,
+      staff: { ...stored.staff, isAvailable: payload.isAvailable ?? isAvailable },
+    });
+  }
+
+  notifyOrdersChanged();
+  notifyBoard();
+  return true;
+}
+
 export async function loginWaiter(code: string, pin: string): Promise<WaiterLoginResult> {
   const { data, error } = await supabase.rpc('waiter_login', {
     p_code: code,
@@ -103,7 +189,14 @@ export async function loginWaiter(code: string, pin: string): Promise<WaiterLogi
     ok: boolean;
     token?: string;
     sessionId?: string;
-    staff?: { id: string; name: string; code: string; shift: string };
+    staff?: {
+      id: string;
+      name: string;
+      code: string;
+      shift: string;
+      role?: StaffRole;
+      isAvailable?: boolean;
+    };
     error?: string;
     message?: string;
   };
@@ -252,13 +345,20 @@ export async function createWaiterOrder(
   });
 
   if (error) throw new Error(error.message);
-  return data as {
+  const payload = data as {
     ok: boolean;
     orderId?: string;
     number?: number;
     total?: number;
     message?: string;
   };
+
+  if (payload?.ok) {
+    notifyOrdersChanged();
+    notifyBoard();
+  }
+
+  return payload;
 }
 
 export async function updateWaiterOrderStatus(
@@ -266,18 +366,86 @@ export async function updateWaiterOrderStatus(
   orderId: string,
   status: string
 ): Promise<boolean> {
+  const canonical =
+    status === 'pending' || status === 'sent_to_admin'
+      ? 'confirmed'
+      : status === 'in_preparation'
+      ? 'preparing'
+      : status;
+
   const { data, error } = await supabase.rpc('waiter_update_order_status', {
     p_token: token,
     p_order_id: orderId,
-    p_status: status,
+    p_status: canonical,
   });
   if (error) throw new Error(error.message);
   const payload = data as { ok?: boolean; message?: string };
   if (!payload?.ok) throw new Error(payload?.message || 'تغییر وضعیت ناموفق بود.');
+
+  notifyOrdersChanged();
+  notifyBoard();
   return true;
 }
 
-/** فقط برای نمایش در پروفایل؛ آمار از خود waiter_state می‌آید. */
+/** سفارشهای آمادهای که چرخشی به این ویتر اختصاص یافتهاند. */
+export async function fetchWaiterDeliveries(token: string): Promise<DeliveryCall[]> {
+  const { data, error } = await supabase.rpc('waiter_deliveries', { p_token: token });
+  if (error) throw new Error(error.message);
+
+  const payload = data as {
+    ok?: boolean;
+    deliveries?: Array<{
+      id: string;
+      orderId: string;
+      number: number;
+      tableNumber: number;
+      note?: string | null;
+      createdAt: string;
+      readyAt?: string | null;
+      callId?: string | null;
+      calledAt?: string | null;
+      items: Array<{ name: string; quantity: number; ingredients?: string | null }>;
+    }>;
+  };
+  if (!payload?.ok) return [];
+
+  return (payload.deliveries ?? []).map((delivery) => ({
+    id: delivery.id,
+    orderId: delivery.orderId,
+    number: delivery.number,
+    tableNumber: delivery.tableNumber,
+    note: delivery.note ?? undefined,
+    createdAt: delivery.createdAt,
+    readyAt: delivery.readyAt ?? undefined,
+    callId: delivery.callId ?? undefined,
+    calledAt: delivery.calledAt ?? undefined,
+    items: (delivery.items ?? []).map((item) => ({
+      name: item.name,
+      quantity: item.quantity,
+      ingredients: item.ingredients ?? undefined,
+    })),
+  }));
+}
+
+/** تحویل نهایی فقط توسط ویترِ اختصاصیافته ثبت میشود. */
+export async function markDeliveryDelivered(
+  token: string,
+  orderId: string
+): Promise<boolean> {
+  const { data, error } = await supabase.rpc('waiter_mark_delivered', {
+    p_token: token,
+    p_order_id: orderId,
+  });
+  if (error) throw new Error(error.message);
+
+  const payload = data as { ok?: boolean; message?: string };
+  if (!payload?.ok) throw new Error(payload?.message || 'ثبت تحویل ناموفق بود.');
+
+  notifyOrdersChanged();
+  notifyBoard();
+  return true;
+}
+
 export function waiterStatsToWaiter(
   staff: { id: string; name: string; code: string; shift: string },
   stats?: { todayOrders: number; monthOrders: number; totalSales: number }

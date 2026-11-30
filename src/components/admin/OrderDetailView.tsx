@@ -1,4 +1,4 @@
-import React from 'react';
+﻿import React from 'react';
 import { useApp } from '../../context/AppContext';
 
 export const OrderDetailView: React.FC = () => {
@@ -41,6 +41,20 @@ export const OrderDetailView: React.FC = () => {
     }
   };
 
+  const dbStatus = order.dbStatus ?? order.status;
+  const statusText =
+    dbStatus === 'confirmed' || dbStatus === 'sent_to_admin' || dbStatus === 'pending'
+      ? 'در صف باریستا'
+      : dbStatus === 'preparing' || dbStatus === 'in_preparation'
+      ? 'در حال آمادهسازی'
+      : dbStatus === 'ready'
+      ? 'آماده تحویل'
+      : dbStatus === 'delivered'
+      ? 'تحویل شده'
+      : dbStatus === 'cancelled'
+      ? 'لغو شده'
+      : 'تسویه شده';
+
   return (
     <div className="flex flex-col w-full gap-6 pb-16 select-none">
       {/* Top Bar Actions & Back Link */}
@@ -65,13 +79,7 @@ export const OrderDetailView: React.FC = () => {
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FFDCC1] text-[#835428] font-bold text-sm">
             <span className="w-2 h-2 rounded-full bg-[#835428] animate-pulse"></span>
             <span>
-              {order.status === 'pending'
-                ? 'سفارش داده شده'
-                : order.status === 'in_preparation'
-                ? 'در حال آماده‌سازی'
-                : order.status === 'delivered'
-                ? 'تحویل داده شده'
-                : 'تسویه شده'}
+              {statusText}
             </span>
           </div>
         </div>
@@ -296,7 +304,7 @@ export const OrderDetailView: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => updateOrderStatus(order.id, 'in_preparation')}
-                  disabled={order.dbStatus !== 'sent_to_admin'}
+                  disabled={dbStatus !== 'confirmed' && dbStatus !== 'sent_to_admin'}
                   className={`py-2 px-3 rounded-xl text-sm font-bold border transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
                     order.dbStatus === 'in_preparation' || order.dbStatus === 'ready' || order.dbStatus === 'delivered'
                       ? 'bg-[#BD8655] text-white border-[#BD8655]'
@@ -308,7 +316,7 @@ export const OrderDetailView: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => updateOrderStatus(order.id, 'ready')}
-                  disabled={order.dbStatus !== 'in_preparation'}
+                  disabled={dbStatus !== 'preparing' && dbStatus !== 'in_preparation'}
                   className={`py-2 px-3 rounded-xl text-sm font-bold border transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
                     order.dbStatus === 'ready' || order.dbStatus === 'delivered'
                       ? 'bg-blue-700 text-white border-blue-700'
@@ -320,7 +328,7 @@ export const OrderDetailView: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => updateOrderStatus(order.id, 'delivered')}
-                  disabled={order.dbStatus !== 'ready'}
+                  disabled={dbStatus !== 'ready'}
                   className={`py-2 px-3 rounded-xl text-sm font-bold border transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
                     order.dbStatus === 'delivered' || order.dbStatus === 'paid'
                       ? 'bg-emerald-700 text-white border-emerald-700'
@@ -332,7 +340,7 @@ export const OrderDetailView: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => updateOrderStatus(order.id, 'paid')}
-                  disabled={order.dbStatus !== 'delivered'}
+                  disabled={dbStatus !== 'delivered'}
                   className={`py-2 px-3 rounded-xl text-sm font-bold border transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
                     order.dbStatus === 'paid'
                       ? 'bg-gray-700 text-white border-gray-700'

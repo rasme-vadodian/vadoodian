@@ -7,16 +7,17 @@ export function normalizeDigits(input: string): string {
     .replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
 }
 
-export function mapOrderStatus(
-  status: string
-): Order['status'] {
+/** وضعیت خام دیتابیس → وضعیت قابل نمایش در رابط کاربری. */
+export function mapOrderStatus(status: string): Order['status'] {
   switch (status) {
     case 'sent_to_admin':
-      return 'pending';
+    case 'confirmed':
+      return 'confirmed';
     case 'in_preparation':
-      return 'in_preparation';
+    case 'preparing':
+      return 'preparing';
     case 'ready':
-      return 'in_preparation';
+      return 'ready';
     case 'delivered':
       return 'delivered';
     case 'paid':
@@ -24,7 +25,7 @@ export function mapOrderStatus(
     case 'cancelled':
       return 'cancelled';
     default:
-      return 'pending';
+      return 'confirmed';
   }
 }
 
@@ -91,6 +92,8 @@ export interface DbOrder {
   created_at: string;
   table_id: string;
   waiter_id: string | null;
+  assigned_waiter_id?: string | null;
+  ready_at?: string | null;
   payment_method?: string | null;
 }
 
@@ -122,6 +125,8 @@ export function mapOrder(
     time: timeFromIso(row.created_at),
     date: dateFromIso(row.created_at),
     createdAt: row.created_at,
+    assignedWaiterId: row.assigned_waiter_id ?? null,
+    readyAt: row.ready_at ?? undefined,
     items: orderItems,
     subtotal: row.subtotal,
     tax: row.tax,
@@ -172,10 +177,14 @@ export interface DbStaff {
   code: string;
   shift: string | null;
   is_active: boolean;
+  is_available?: boolean;
   role: string;
 }
 
 export function mapStaff(row: DbStaff, stats?: { orders: number; sales: number }): Waiter {
+  const role: Waiter['role'] =
+    row.role === 'admin' || row.role === 'barista' ? row.role : 'waiter';
+
   return {
     id: row.id,
     name: row.full_name,
@@ -186,6 +195,9 @@ export function mapStaff(row: DbStaff, stats?: { orders: number; sales: number }
     totalSales: stats?.sales ?? 0,
     todayOrders: 0,
     monthOrders: stats?.orders ?? 0,
+    isActive: row.is_active,
+    isAvailable: row.is_available ?? true,
+    role,
   };
 }
 
