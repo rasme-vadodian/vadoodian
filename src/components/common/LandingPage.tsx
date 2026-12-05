@@ -6,10 +6,10 @@ import { useApp } from '../../context/AppContext';
  *
  * سه مسیر مستقل از هم:
  *  - مشتری: فقط با اسکن QR روی میز
- *  - مهماندار: /waiter/login
+ *  - مهماندار و باریستا: /waiter/login (نقش از روی کد پرسنلی تشخیص داده می‌شود)
  *  - مدیر: /admin/login
  *
- * هیچ لینکی بین این سه ناحیه جابه‌جایی نمی‌کند تا سطح دسترسی هر نقش
+ * هیچ لینکی بین این نواحی جابه‌جایی نمی‌کند تا سطح دسترسی هر نقش
  * جدا بماند.
  */
 export const LandingPage: React.FC = () => {
@@ -56,15 +56,25 @@ export const LandingPage: React.FC = () => {
         </div>
 
         {/* ورود پرسنل */}
-        <div className="w-full grid grid-cols-2 gap-3">
+        <div className="w-full grid grid-cols-1 sm:grid-cols-3 gap-3">
           <button
             type="button"
             onClick={() => navigate('/waiter/login')}
             className="flex flex-col items-center justify-center gap-2 bg-[#002252] hover:bg-[#00377B] text-white rounded-2xl p-4 shadow-md transition-all active:scale-95 cursor-pointer"
           >
             <span className="material-symbols-outlined text-3xl text-[#F8BA84]">badge</span>
-            <span className="font-bold text-lg">ورود مهماندار</span>
+            <span className="font-bold text-base">ورود مهماندار</span>
             <span className="text-xs text-white/70">کد پرسنلی + پین</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => navigate('/waiter/login')}
+            className="flex flex-col items-center justify-center gap-2 bg-[#BD8655] hover:bg-[#a6754a] text-white rounded-2xl p-4 shadow-md transition-all active:scale-95 cursor-pointer"
+          >
+            <span className="material-symbols-outlined text-3xl text-[#FFE8D2]">local_cafe</span>
+            <span className="font-bold text-base">ورود باریستا</span>
+            <span className="text-xs text-white/80">کد پرسنلی + پین</span>
           </button>
 
           <button
@@ -73,7 +83,7 @@ export const LandingPage: React.FC = () => {
             className="flex flex-col items-center justify-center gap-2 bg-white hover:bg-[#FAF2EC] text-[#002252] border border-[#EADBCE] rounded-2xl p-4 shadow-sm transition-all active:scale-95 cursor-pointer"
           >
             <span className="material-symbols-outlined text-3xl text-[#BD8655]">admin_panel_settings</span>
-            <span className="font-bold text-lg">ورود مدیریت</span>
+            <span className="font-bold text-base">ورود مدیریت</span>
             <span className="text-xs text-[#6E6B67]">حساب ادمین</span>
           </button>
         </div>
