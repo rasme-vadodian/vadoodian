@@ -6,8 +6,20 @@ interface AdminLayoutProps {
 }
 
 export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
-  const { adminView, setAdminView, calls, toPersianDigits, adminSession, logoutAdmin } = useApp();
+  const {
+    adminView,
+    setAdminView,
+    calls,
+    toPersianDigits,
+    adminSession,
+    logoutAdmin,
+    tables,
+    tableQrUrl,
+    showToast,
+  } = useApp();
+  const [menuPreviewOpen, setMenuPreviewOpen] = React.useState(false);
 
+  const previewTables = tables.filter((tbl) => Boolean(tbl.qrToken));
   const pendingCallsCount = calls.filter((c) => c.status === 'pending').length;
   const adminName = adminSession?.fullName || 'مدیر کافه';
   const adminInitial = adminName.trim().charAt(0) || 'م';
@@ -126,6 +138,53 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
                 <span>{toPersianDigits(pendingCallsCount)} فراخوان فعال</span>
               </div>
             )}
+
+            <div
+              className="relative"
+              onMouseLeave={() => setMenuPreviewOpen(false)}
+            >
+              <button
+                type="button"
+                onClick={() => {
+                  if (previewTables.length === 0) {
+                    showToast('میز فعالی نیست', 'ابتدا در بخش مدیریت منو یک میز با لینک QR بسازید.');
+                    return;
+                  }
+                  setMenuPreviewOpen((open) => !open);
+                }}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#002252] hover:bg-[#00377B] text-white text-base font-bold transition-colors cursor-pointer"
+                title="پیش‌نمایش منوی مشتری"
+              >
+                <span className="material-symbols-outlined text-lg text-[#F8BA84]">visibility</span>
+                <span>دیدن منو</span>
+                <span
+                  className={`material-symbols-outlined text-base transition-transform ${
+                    menuPreviewOpen ? 'rotate-180' : ''
+                  }`}
+                >
+                  expand_more
+                </span>
+              </button>
+
+              {menuPreviewOpen && (
+                <div className="absolute top-full right-0 mt-2 w-56 max-h-72 overflow-y-auto rounded-xl bg-white border border-[#EADBCE] shadow-xl p-1.5 z-40">
+                  <p className="px-2 py-1 text-xs font-bold text-[#6E6B67]">منوی کدام میز؟</p>
+                  {previewTables.map((tbl) => (
+                    <a
+                      key={tbl.id}
+                      href={tableQrUrl(tbl.qrToken!)}
+                      target="_blank"
+                      rel="noreferrer"
+                      onClick={() => setMenuPreviewOpen(false)}
+                      className="flex items-center justify-between px-2.5 py-2 rounded-lg text-sm font-bold text-[#002252] hover:bg-[#FAF2EC]"
+                    >
+                      <span>میز {toPersianDigits(tbl.id)}</span>
+                      <span className="material-symbols-outlined text-base text-[#835428]">open_in_new</span>
+                    </a>
+                  ))}
+                </div>
+              )}
+            </div>
 
             <button
               type="button"
