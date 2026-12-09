@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { MenuItem } from '../../types';
+import { toTelHref } from '../../shared/phone';
 
 export const CustomerMenu: React.FC = () => {
   const {
     products,
     categories,
+    siteSettings,
     customerSession,
     customerCall,
     setSelectedProductId,
@@ -46,6 +48,8 @@ export const CustomerMenu: React.FC = () => {
     setSelectedProductId(id);
     setCustomerView('customer_item_detail');
   };
+
+  const serviceTelHref = toTelHref(siteSettings.servicePhone);
 
   const renderProductItem = (item: MenuItem) => {
     return (
@@ -108,7 +112,7 @@ export const CustomerMenu: React.FC = () => {
             <div className="flex flex-col">
               <h1 className="text-2xl font-bold text-[#002252] leading-none">کافه و موزه تاریخی ودودیان</h1>
               <span className="text-xs text-[#835428] font-bold mt-1">
-                منوی دیجیتال • {customerSession ? customerSession.tableName : 'میز مهمان'}
+                {customerSession ? customerSession.tableName : 'میز مهمان'}
               </span>
             </div>
           </div>
@@ -141,14 +145,18 @@ export const CustomerMenu: React.FC = () => {
         {/* Story Hero Banner (Image 26) */}
         <section className="relative overflow-hidden rounded-2xl bg-[#002252] text-white shadow-md min-h-[160px] flex flex-col justify-end p-4 border border-[#BD8655]/40">
           <img
-            src="https://lh3.googleusercontent.com/aida-public/AB6AXuDMIHstEoQxoqAqHzlXU9Ad7n4tpE7GynBLNrkvoCeo7qcO9N5cxFZErEO0GevyuQuZd8QlrlcJXrfCTG1NJYazU4sZuQkUmLf_GQbJo1e7fjxWIZDkmTcRcr7IRNdwS25n73CO-8bJtTEkZYOwa2FRvZ3JHSjf5DhDDIhpmP8zZ5ZV7FpoPc8VYoH97P7bnTqPf-pb_VuQqJpdlYLhHG7WqaMOtR4eOKOvthXuurRKMm1Lxv3e4kojfg"
-            alt="فضای سنتی و اصیل کافه موزه ودودیان"
+            src={siteSettings.heroImage}
+            alt={siteSettings.heroTitle}
             className="absolute inset-0 w-full h-full object-cover opacity-60"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-[#002252] via-[#002252]/60 to-transparent"></div>
           <div className="relative z-10 flex flex-col gap-1">
-            <h2 className="text-2xl font-bold text-white drop-shadow-sm">کافه و موزه تاریخی ودودیان</h2>
-            <p className="text-sm text-[#FFDCC1] drop-shadow-xs">روایت اصالت، طعم و تاریخ در قلب عمارت ناصری</p>
+            <h2 className="text-2xl font-bold text-white drop-shadow-sm">
+              {siteSettings.heroTitle}
+            </h2>
+            <p className="text-sm text-[#FFDCC1] drop-shadow-xs">
+              {siteSettings.heroSubtitle}
+            </p>
           </div>
         </section>
 
@@ -293,13 +301,16 @@ export const CustomerMenu: React.FC = () => {
           <div className="bg-[#FAF2EC] border-2 border-[#002252]/20 rounded-2xl p-5 shadow-xs flex flex-col gap-3">
             <div className="flex items-start gap-3">
               <div className="w-10 h-10 rounded-xl bg-[#835428] text-white flex items-center justify-center shrink-0 shadow-xs">
-                <span className="material-symbols-outlined text-2xl">room_service</span>
+                <span className="material-symbols-outlined text-2xl">
+                  {siteSettings.serviceIcon}
+                </span>
               </div>
               <div className="flex flex-col">
-                <h4 className="text-lg font-bold text-[#002252]">سفارش با مهماندار سر میز</h4>
+                <h4 className="text-lg font-bold text-[#002252]">
+                  {siteSettings.serviceTitle}
+                </h4>
                 <p className="text-xs text-[#6E6B67] leading-relaxed mt-0.5">
-                  برای ثبت سفارش، دکمه «فراخوانی مهماندار» را لمس کنید. مهماندار با تبلت
-                  سفارش شما را ثبت می‌کند و فیش در همان لحظه برای مدیریت ارسال می‌شود.
+                  {siteSettings.serviceDescription}
                 </p>
               </div>
             </div>
@@ -307,11 +318,18 @@ export const CustomerMenu: React.FC = () => {
             <div className="flex items-center justify-between pt-2 border-t border-[#EADBCE] text-xs text-[#6E6B67]">
               <span className="flex items-center gap-1">
                 <span className="material-symbols-outlined text-base text-[#BD8655]">call</span>
-                <span>هماهنگی اختصاصی رویداد:</span>
+                <span>{siteSettings.servicePhoneLabel}</span>
               </span>
-              <a href="tel:02133900000" className="font-bold text-[#002252] font-mono text-sm hover:underline">
-                ۰۲۱-۳۳۹۰۰۰۰۰
-              </a>
+              {serviceTelHref ? (
+                <a
+                  href={serviceTelHref}
+                  className="font-bold text-[#002252] font-mono text-sm hover:underline"
+                >
+                  {siteSettings.servicePhone}
+                </a>
+              ) : (
+                <span className="text-[#6E6B67] text-sm">—</span>
+              )}
             </div>
           </div>
         </section>

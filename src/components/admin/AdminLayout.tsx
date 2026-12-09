@@ -28,6 +28,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
     { view: 'live_tables', label: 'میزهای زنده و سفارش‌ها', icon: 'table_restaurant' },
     { view: 'orders_list', label: 'فهرست سفارشات', icon: 'receipt_long' },
     { view: 'menu_management', label: 'مدیریت منو و اقلام', icon: 'restaurant_menu' },
+    { view: 'site_settings', label: 'مدیریت صفحه اول منو', icon: 'dashboard_customize' },
     { view: 'staff_performance', label: 'عملکرد ویترها و پرسنل', icon: 'badge' },
   ];
 

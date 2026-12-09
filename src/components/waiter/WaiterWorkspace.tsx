@@ -1,4 +1,4 @@
-﻿import React, { useCallback, useEffect, useState } from 'react';
+﻿import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import type { DeliveryCall, StaffRole } from '../../types';
 import {
@@ -8,7 +8,15 @@ import {
   setWaiterAvailability,
 } from '../../shared/api/waiter';
 import { subscribeToOrders } from '../../shared/api/realtime';
+import {
+  isAlertsMuted,
+  playAlert,
+  setAlertsMuted,
+  testAlert,
+  unlockAlerts,
+} from '../../shared/audio/alerts';
 import { BaristaWorkspace } from '../barista/BaristaWorkspace';
+import { PushToggle } from '../common/PushToggle';
 
 const statusLabel: Record<string, { label: string; className: string }> = {
   sent_to_admin: { label: 'در صف باریستا', className: 'bg-amber-50 text-amber-800 border-amber-200' },
@@ -55,8 +63,47 @@ export const WaiterWorkspace: React.FC = () => {
   const [isAvailable, setIsAvailable] = useState(true);
   const [deliveries, setDeliveries] = useState<DeliveryCall[]>([]);
   const [busyDeliveryId, setBusyDeliveryId] = useState<string | null>(null);
+  const [alertsMuted, setAlertsMutedState] = useState(false);
 
   const token = waiterSession?.token;
+
+  // زمان باز شدن پنل؛ برای اینکه فراخوان‌های قدیمی هنگام ورود صدا ندهند.
+  const openedAtRef = useRef(Date.now());
+  const seenCallsRef = useRef<Set<string>>(new Set());
+  const seenDeliveriesRef = useRef<Set<string> | null>(null);
+
+  useEffect(() => {
+    setAlertsMutedState(isAlertsMuted());
+  }, []);
+
+  // مرورگر پخش صدا را تا اولین تعامل مسدود می‌کند؛ یک بار فعالش می‌کنیم.
+  useEffect(() => {
+    const handler = () => {
+      unlockAlerts();
+      window.removeEventListener('pointerdown', handler);
+      window.removeEventListener('keydown', handler);
+    };
+    window.addEventListener('pointerdown', handler);
+    window.addEventListener('keydown', handler);
+    return () => {
+      window.removeEventListener('pointerdown', handler);
+      window.removeEventListener('keydown', handler);
+    };
+  }, []);
+
+  const toggleAlertsMuted = () => {
+    const next = !alertsMuted;
+    setAlertsMutedState(next);
+    setAlertsMuted(next);
+    unlockAlerts();
+    if (!next) playAlert('call', true);
+    showToast(
+      next ? 'صدا قطع شد' : 'صدا وصل شد',
+      next
+        ? 'زنگ فراخوان و تحویل دیگر پخش نمی‌شود.'
+        : 'از این پس فراخوان‌های جدید با صدا اطلاع داده می‌شوند.'
+    );
+  };
 
   // باریستا همان مسیر ورود را استفاده میکند؛ پنل خودش را در اینجا انتخاب میکند.
   useEffect(() => {
@@ -79,7 +126,18 @@ export const WaiterWorkspace: React.FC = () => {
   const loadDeliveries = useCallback(async () => {
     if (!token) return;
     try {
-      setDeliveries(await fetchWaiterDeliveries(token));
+      const next = await fetchWaiterDeliveries(token);
+      setDeliveries(next);
+
+      const ids = next.map((delivery) => delivery.orderId);
+      if (seenDeliveriesRef.current === null) {
+        // اولین بار: فراخوان‌های موجود قدیمی هستند و نباید صدا بدهند.
+        seenDeliveriesRef.current = new Set(ids);
+      } else {
+        const hasNew = ids.some((id) => !seenDeliveriesRef.current?.has(id));
+        seenDeliveriesRef.current = new Set(ids);
+        if (hasNew) playAlert('order_ready');
+      }
     } catch (error) {
       console.warn('بارگذاری فراخوانهای تحویل ناموفق بود.', error);
     }
@@ -100,6 +158,25 @@ export const WaiterWorkspace: React.FC = () => {
       window.clearInterval(refreshId);
     };
   }, [staffRole, loadDeliveries]);
+
+  // فراخوان جدید مهمان: زنگ برای همهٔ ویترهای آنلاین.
+  useEffect(() => {
+    if (staffRole !== 'waiter') return;
+
+    const pending = calls.filter((call) => call.status === 'pending');
+    let hasNew = false;
+
+    pending.forEach((call) => {
+      if (seenCallsRef.current.has(call.id)) return;
+      seenCallsRef.current.add(call.id);
+
+      const createdAt = call.createdAt ? new Date(call.createdAt).getTime() : 0;
+      // فقط فراخوانی که بعد از باز شدن پنل ساخته شده صدا می‌دهد.
+      if (createdAt && createdAt >= openedAtRef.current - 2000) hasNew = true;
+    });
+
+    if (hasNew) playAlert('call');
+  }, [calls, staffRole]);
 
   const handleToggleAvailability = async () => {
     if (!token) return;
@@ -183,12 +260,42 @@ export const WaiterWorkspace: React.FC = () => {
             </div>
           </div>
 
-          <div className="flex items-center gap-2 bg-[#001A41]/80 px-2.5 py-1 rounded-full border border-white/10">
-            <span className="relative flex h-2.5 w-2.5">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
-            </span>
-            <span className="text-xs font-mono text-[#D8E2FF]">آنلاین</span>
+          <div className="flex items-center gap-1.5">
+            <PushToggle
+              staffId={waiterSession?.staff.id}
+              role="waiter"
+              className="w-8 h-8 rounded-full bg-white/10 border border-white/20 text-[#FFDCC1] flex items-center justify-center transition-all cursor-pointer active:scale-95 disabled:opacity-50"
+            />
+            <button
+              type="button"
+              onClick={toggleAlertsMuted}
+              className={`w-8 h-8 rounded-full border flex items-center justify-center transition-all cursor-pointer active:scale-95 ${
+                alertsMuted
+                  ? 'bg-red-500/80 border-red-300/40 text-white'
+                  : 'bg-white/10 border-white/20 text-[#FFDCC1]'
+              }`}
+              title={alertsMuted ? 'وصل کردن صدا' : 'قطع صدا'}
+            >
+              <span className="material-symbols-outlined text-lg">
+                {alertsMuted ? 'volume_off' : 'volume_up'}
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => testAlert('call')}
+              className="w-8 h-8 rounded-full bg-white/10 border border-white/20 text-[#FFDCC1] flex items-center justify-center transition-all cursor-pointer active:scale-95"
+              title="تست صدا"
+            >
+              <span className="material-symbols-outlined text-lg">graphic_eq</span>
+            </button>
+
+            <div className="flex items-center gap-2 bg-[#001A41]/80 px-2.5 py-1 rounded-full border border-white/10">
+              <span className="relative flex h-2.5 w-2.5">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
+              </span>
+              <span className="text-xs font-mono text-[#D8E2FF]">آنلاین</span>
+            </div>
           </div>
         </div>
 

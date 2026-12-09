@@ -7,8 +7,9 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import { MenuItem, Waiter, Order, TableItem, WaiterCall, Category, WaiterSession, CustomerSession } from '../types';
+import { MenuItem, Waiter, Order, TableItem, WaiterCall, Category, WaiterSession, CustomerSession, SiteSettings } from '../types';
 import { INITIAL_PRODUCTS, INITIAL_CATEGORIES } from '../data/initialData';
+import { DEFAULT_SITE_SETTINGS } from '../data/siteSettings';
 import {
   AdminSession,
   restoreAdminSession,
@@ -25,6 +26,10 @@ import {
   setMenuItemAvailability,
   updateMenuItem,
 } from '../shared/api/menu';
+import {
+  fetchSiteSettings,
+  updateSiteSettings,
+} from '../shared/api/siteSettings';
 import {
   clearStoredCustomer,
   fetchCustomerState,
@@ -79,6 +84,7 @@ export type AdminView =
   | 'menu_management' 
   | 'product_edit' 
   | 'staff_performance' 
+  | 'site_settings'
   | 'admin_login';
 
 export type WaiterView = 
@@ -127,6 +133,7 @@ interface AppContextType {
   // Data
   products: MenuItem[];
   categories: Category[];
+  siteSettings: SiteSettings;
   waiters: Waiter[];
   tables: TableItem[];
   orders: Order[];
@@ -158,6 +165,7 @@ interface AppContextType {
   toggleProductAvailability: (id: string) => void;
   saveProduct: (product: MenuItem) => void;
   deleteProduct: (id: string) => void;
+  saveSiteSettings: (settings: SiteSettings) => Promise<boolean>;
 
   addCategory: (name: string, icon: string, order: number) => void;
   toggleCategoryStatus: (id: string) => void;
@@ -225,6 +233,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   // داده‌های مشترک
   const [products, setProducts] = useState<MenuItem[]>(() => INITIAL_PRODUCTS);
   const [categories, setCategories] = useState<Category[]>(() => INITIAL_CATEGORIES);
+  const [siteSettings, setSiteSettings] = useState<SiteSettings>(() => ({
+    ...DEFAULT_SITE_SETTINGS,
+  }));
   const [waiters, setWaiters] = useState<Waiter[]>([]);
   const [tables, setTables] = useState<TableItem[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
@@ -270,6 +281,22 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   useEffect(() => {
     void refreshCatalog();
   }, [refreshCatalog]);
+
+  // ---------- تنظیمات صفحهٔ اول منو ----------
+  const refreshSiteSettings = useCallback(async () => {
+    try {
+      setSiteSettings(await fetchSiteSettings());
+    } catch (error) {
+      console.warn(
+        'بارگذاری تنظیمات صفحهٔ اول منو ناموفق بود؛ مقادیر پیش‌فرض استفاده می‌شود.',
+        error
+      );
+    }
+  }, []);
+
+  useEffect(() => {
+    void refreshSiteSettings();
+  }, [refreshSiteSettings]);
 
   // ---------- احراز هویت ادمین (Supabase Auth) ----------
   useEffect(() => {
@@ -534,7 +561,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       case 'admin-order':
       case 'admin-menu':
       case 'admin-product':
-      case 'admin-staff': {
+      case 'admin-staff':
+      case 'admin-site': {
         setModeState('admin');
         if (adminAuthLoading) break;
         if (!adminSession) {
@@ -554,6 +582,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           setAdminViewRaw('product_edit');
         }
         if (route.name === 'admin-staff') setAdminViewRaw('staff_performance');
+        if (route.name === 'admin-site') setAdminViewRaw('site_settings');
         break;
       }
 
@@ -644,6 +673,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       case 'staff_performance':
         navigate('/admin/staff');
         break;
+      case 'site_settings':
+        navigate('/admin/site');
+        break;
       default:
         break;
     }
@@ -655,7 +687,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     setAdminSession(session);
     setAdminViewRaw('live_tables');
-    await refreshCatalog();
+    await Promise.all([refreshCatalog(), refreshSiteSettings()]);
     navigate('/admin');
     return { ok: true };
   };
@@ -830,6 +862,22 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         showToast('خطا در حذف', 'حذف محصول از دیتابیس ناموفق بود.');
         await refreshCatalog();
       });
+  };
+
+  const saveSiteSettings = async (settings: SiteSettings): Promise<boolean> => {
+    setSiteSettings(settings);
+    try {
+      await updateSiteSettings(settings);
+      showToast('ذخیره شد', 'محتوای صفحهٔ اول منو با موفقیت به‌روزرسانی شد.');
+      return true;
+    } catch (error) {
+      showToast(
+        'خطا در ذخیره',
+        error instanceof Error ? error.message : 'ذخیرهٔ تنظیمات ناموفق بود.'
+      );
+      await refreshSiteSettings();
+      return false;
+    }
   };
 
   const addCategory = (name: string, icon: string, order: number) => {
@@ -1192,6 +1240,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     retryCustomerSession,
     products,
     categories,
+    siteSettings,
     waiters,
     tables,
     orders,
@@ -1217,6 +1266,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     toggleProductAvailability,
     saveProduct,
     deleteProduct,
+    saveSiteSettings,
     addCategory,
     toggleCategoryStatus,
     addTable,

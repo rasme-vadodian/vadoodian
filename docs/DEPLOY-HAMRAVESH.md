@@ -238,17 +238,82 @@ docker run --rm -e PGPASSWORD -v "${PWD}:/dump" postgres:17 `
 
 ---
 
-## ۸. راه‌اندازی API و فرانت روی هم‌روش
+## ۸. استقرار فعلی: یک کانتینر Node
+
+> حساب سازمانی هم‌روش: **`tahavadoodian`** (نه حساب شخصی).
 
 | اپ | نوع | پورت | متغیرهای محیطی |
 |---|---|---|---|
-| `vadoodian-api` | منبع گیت (Dockerfile در `server/`) | ۸۰۸۰ | `DATABASE_URL` (آدرس داخلی)، `JWT_SECRET`، `CORS_ORIGIN` |
-| `vadoodian-web` | منبع گیت (Dockerfile فعلی + nginx) | ۸۰ | `VITE_API_URL` به‌صورت **Build Argument** |
+| `vadoodian` | منبع گیت (Dockerfile موجود) | ۸۰۸۰ | `SUPABASE_DB_*`، `S3_*`، `VAPID_*`، `PUSH_SEND_SECRET` |
 
-- دیتابیس و API در **یک namespace** باشند تا از آدرس داخلی استفاده شود.
-- Health Check: API روی `/healthz`، وب روی `/healthz`.
-- دامنه و SSL را از تنظیمات «آدرس دامنه» فعال کنید.
-- برای SSE یک heartbeat هر ۲۵ ثانیه بفرستید تا پروکسی اتصال را نبندد.
+معماری:
+
+```
+مرورگر ──HTTPS──► Node/Express (پورت 8080)
+                    ├─ فایل‌های استاتیک dist (SPA fallback)
+                    ├─ POST /api/uploads  ──► آبجکت‌استورج هم‌روش (S3)
+                    ├─ GET  /api/push/key، POST /api/push/subscribe
+                    └─ LISTEN vadoodian_push ──► Web Push به ویتر/باریستا
+```
+
+- `Dockerfile` در مرحلهٔ build فرانت را می‌سازد و در مرحلهٔ runtime فقط
+  `dist` و `server/` را با `npm ci --omit=dev` اجرا می‌کند.
+- Health Check: `GET /api/healthz` (وضعیت ذخیره‌سازی S3 را هم برمی‌گرداند).
+- برای دیپلوی، فقط یک اپ/کانتینر بسازید و پورت `8080` را expose کنید.
+
+### ۸.۱ آبجکت‌استورج (S3-compatible)
+
+پس از ساخت باکت در کنسول هم‌روش و گرفتن کلید، این متغیرها را روی اپ تنظیم کنید.
+مقادیر زیر برای سازمان `tahavadoodian`، استورج «تهران - آسیاتک» و باکت `vadoodian` است:
+
+```env
+S3_ENDPOINT=https://tahavadoodian-wgveg.hs3.ir
+S3_REGION=default
+S3_BUCKET=vadoodian
+S3_ACCESS_KEY=<access-key>
+S3_SECRET_KEY=<secret-key>
+S3_PUBLIC_BASE_URL=https://tahavadoodian-wgveg.hs3.ir/vadoodian
+S3_FORCE_PATH_STYLE=true
+```
+
+> دامنهٔ `hs3.ir` خودش هم endpoint امضاشدهٔ PUT و هم آدرس خواندن عمومی است.
+> کلیدی که برای سرور ساخته می‌شود باید حداقل `Read + Write + List` روی همان باکت داشته باشد.
+
+باکت باید **دسترسی عمومی خواندن** داشته باشد (یا دامنهٔ اختصاصی به آن وصل شود)،
+وگرنه آدرس برگشتی تصویر در منوی مشتری باز نمی‌شود. مسیر فایل‌ها تصادفی است:
+`site/YYYYMM/<32-hex>.(jpg|png|webp)`.
+
+> TODO امنیتی: فعلاً `POST /api/uploads` بدون احراز هویت است (تصمیم موقت).
+> قبل از انتشار عمومی باید توکن ادمین بررسی شود.
+
+### ۸.۲ اعلان_push (PWA)
+
+1. کلیدها را یک‌بار بسازید: `node scripts/generate-vapid.mjs`
+2. روی سرور تنظیم کنید: `VAPID_PUBLIC_KEY`، `VAPID_PRIVATE_KEY`،
+   `VAPID_SUBJECT` و `PUSH_SEND_SECRET`.
+3. مایگریشن‌های `0008_push_subscriptions.sql` و `0009_push_events.sql` را اجرا کنید.
+4. `sw.js` و `manifest.webmanifest` در `public/` هستند و در build داخل `dist` کپی می‌شوند.
+5. تریگرهای دیتابیس روی `guest_requests`، `orders` و `delivery_calls` رویداد را با
+   `pg_notify('vadoodian_push', ...)` می‌فرستند و سرور Node با `LISTEN` آن را
+   دریافت و به دستگاه‌های ثبت‌شده Push می‌کند.
+
+نکته‌ها:
+
+- روی صفحهٔ باز، صدای سفارشی پخش می‌شود؛ Push فقط برای صفحهٔ بسته/قفل است.
+- صدای اعلان سیستم (Push) قابل تغییر نیست؛ صدای سفارشی فقط داخل صفحه است.
+- در iOS فقط بعد از **Add to Home Screen** و اجرا از آیکون نصب‌شده کار می‌کند.
+- دکمهٔ زنگ در هدر ویتر/باریستا: فعال/قطع صدا + تست + فعال‌سازی Push.
+
+### ۸.۳ چک‌لیست انتشار
+
+- [ ] ساخت باکت در حساب `tahavadoodian` و ثبت کلیدها روی اپ
+- [ ] تنظیم `VAPID_*` و `PUSH_SEND_SECRET`
+- [ ] اجرای مایگریشن‌های ۰۰۰۷ تا ۰۰۰۹
+- [ ] تست آپلود تصویر از پنل ادمین و دیدن تصویر در منوی مشتری
+- [ ] تست زنگ فراخوان، سفارش جدید باریستا و تحویل به ویتر
+- [ ] تست Push با قفل‌کردن گوشی/بستن تب
+- [ ] بررسی `/api/healthz` و لود شدن `/admin/site`
+
 
 ---
 

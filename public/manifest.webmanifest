@@ -1,0 +1,33 @@
+{
+  "name": "کافه و موزه تاریخی ودودیان",
+  "short_name": "ودودیان",
+  "description": "منوی دیجیتال، سفارش سر میز و پنل پرسنل کافه و موزه تاریخی ودودیان",
+  "lang": "fa",
+  "dir": "rtl",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#FFF8F4",
+  "theme_color": "#002252",
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

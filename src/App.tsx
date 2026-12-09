@@ -10,6 +10,7 @@ import { OrdersList } from './components/admin/OrdersList';
 import { OrderDetailView } from './components/admin/OrderDetailView';
 import { MenuManagement } from './components/admin/MenuManagement';
 import { ProductEditForm } from './components/admin/ProductEditForm';
+import { SiteContentManagement } from './components/admin/SiteContentManagement';
 import { StaffPerformance } from './components/admin/StaffPerformance';
 import { AdminLogin } from './components/admin/AdminLogin';
 
@@ -113,6 +114,7 @@ const MainAppContent: React.FC = () => {
           {adminView === 'order_detail' && <OrderDetailView />}
           {adminView === 'menu_management' && <MenuManagement />}
           {adminView === 'product_edit' && <ProductEditForm />}
+          {adminView === 'site_settings' && <SiteContentManagement />}
           {adminView === 'staff_performance' && <StaffPerformance />}
         </AdminLayout>
       );

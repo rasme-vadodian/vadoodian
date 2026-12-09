@@ -157,3 +157,15 @@ export interface CustomerSession {
   tableCapacity: number;
   tableName: string;
 }
+
+/** محتوای قابل ویرایش صفحهٔ اول منوی مشتری. */
+export interface SiteSettings {
+  heroTitle: string;
+  heroSubtitle: string;
+  heroImage: string;
+  serviceTitle: string;
+  serviceDescription: string;
+  servicePhoneLabel: string;
+  servicePhone: string;
+  serviceIcon: string;
+}

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import type { BaristaOrder } from '../../types';
 import {
@@ -7,6 +7,14 @@ import {
   startBaristaOrder,
 } from '../../shared/api/barista';
 import { subscribeToOrders } from '../../shared/api/realtime';
+import {
+  isAlertsMuted,
+  playAlert,
+  setAlertsMuted,
+  testAlert,
+  unlockAlerts,
+} from '../../shared/audio/alerts';
+import { PushToggle } from '../common/PushToggle';
 
 /** صف باریستا: قدیمیترین سفارش بالاترین کارت (FIFO). */
 export const BaristaWorkspace: React.FC = () => {
@@ -16,14 +24,68 @@ export const BaristaWorkspace: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [now, setNow] = useState(() => Date.now());
+  const [alertsMuted, setAlertsMutedState] = useState(false);
 
   const token = waiterSession?.token;
+
+  // شناسهٔ سفارش‌هایی که قبلاً دیده شده‌اند؛ برای تشخیص سفارش تازه.
+  const seenOrdersRef = useRef<Set<string> | null>(null);
+
+  useEffect(() => {
+    setAlertsMutedState(isAlertsMuted());
+  }, []);
+
+  useEffect(() => {
+    const handler = () => {
+      unlockAlerts();
+      window.removeEventListener('pointerdown', handler);
+      window.removeEventListener('keydown', handler);
+    };
+    window.addEventListener('pointerdown', handler);
+    window.addEventListener('keydown', handler);
+    return () => {
+      window.removeEventListener('pointerdown', handler);
+      window.removeEventListener('keydown', handler);
+    };
+  }, []);
+
+  const toggleAlertsMuted = () => {
+    const next = !alertsMuted;
+    setAlertsMutedState(next);
+    setAlertsMuted(next);
+    unlockAlerts();
+    if (!next) playAlert('new_order', true);
+    showToast(
+      next ? 'صدا قطع شد' : 'صدا وصل شد',
+      next
+        ? 'زنگ سفارش‌های جدید دیگر پخش نمی‌شود.'
+        : 'از این پس سفارش‌های جدید با صدا اطلاع داده می‌شوند.'
+    );
+  };
 
   const load = useCallback(async () => {
     if (!token) return;
     try {
-      const queue = await fetchBaristaQueue(token);
-      if (queue.ok) setOrders(queue.orders);
+      const result = await fetchBaristaQueue(token);
+      if (!result.ok) return;
+      setOrders(result.orders);
+
+      const activeIds = result.orders
+        .filter(
+          (order) => order.status === 'confirmed' || order.status === 'preparing'
+        )
+        .map((order) => order.id);
+
+      if (seenOrdersRef.current === null) {
+        // اولین بار: سفارش‌های موجود قدیمی هستند و نباید صدا بدهند.
+        seenOrdersRef.current = new Set(activeIds);
+      } else {
+        const hasNew = activeIds.some(
+          (id) => !seenOrdersRef.current?.has(id)
+        );
+        seenOrdersRef.current = new Set(activeIds);
+        if (hasNew) playAlert('new_order');
+      }
     } catch (error) {
       console.warn('بارگذاری صف باریستا ناموفق بود.', error);
     } finally {
@@ -130,15 +192,45 @@ export const BaristaWorkspace: React.FC = () => {
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={() => void logoutWaiter()}
-            className="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white text-xs font-bold flex items-center gap-1 transition-all cursor-pointer active:scale-95"
-            title="خروج از حساب"
-          >
-            <span className="material-symbols-outlined text-base">logout</span>
-            <span>خروج</span>
-          </button>
+          <div className="flex items-center gap-1.5">
+            <PushToggle
+              staffId={waiterSession?.staff.id}
+              role="barista"
+              className="w-8 h-8 rounded-lg bg-white/10 border border-white/20 text-[#F8BA84] flex items-center justify-center transition-all cursor-pointer active:scale-95 disabled:opacity-50"
+            />
+            <button
+              type="button"
+              onClick={toggleAlertsMuted}
+              className={`w-8 h-8 rounded-lg border flex items-center justify-center transition-all cursor-pointer active:scale-95 ${
+                alertsMuted
+                  ? 'bg-red-500/80 border-red-300/40 text-white'
+                  : 'bg-white/10 border-white/20 text-[#F8BA84]'
+              }`}
+              title={alertsMuted ? 'وصل کردن صدا' : 'قطع صدا'}
+            >
+              <span className="material-symbols-outlined text-lg">
+                {alertsMuted ? 'volume_off' : 'volume_up'}
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => testAlert('new_order')}
+              className="w-8 h-8 rounded-lg bg-white/10 border border-white/20 text-[#F8BA84] flex items-center justify-center transition-all cursor-pointer active:scale-95"
+              title="تست صدا"
+            >
+              <span className="material-symbols-outlined text-lg">graphic_eq</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => void logoutWaiter()}
+              className="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white text-xs font-bold flex items-center gap-1 transition-all cursor-pointer active:scale-95"
+              title="خروج از حساب"
+            >
+              <span className="material-symbols-outlined text-base">logout</span>
+              <span>خروج</span>
+            </button>
+          </div>
         </div>
 
         <div className="bg-white/10 backdrop-blur-md rounded-2xl p-3 border border-white/10 flex items-center justify-between gap-2">

@@ -64,7 +64,7 @@ export const CustomerQuickGrid: React.FC = () => {
             <div className="flex flex-col">
               <span className="text-xl font-bold text-[#002252] leading-none">کافه و موزه ودودیان</span>
               <span className="text-xs text-[#835428] font-bold mt-0.5">
-                {customerSession ? customerSession.tableName : 'میز مهمان'} • منوی سریع
+                {customerSession ? customerSession.tableName : 'میز مهمان'}
               </span>
             </div>
           </div>
