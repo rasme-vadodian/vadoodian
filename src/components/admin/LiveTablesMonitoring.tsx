@@ -64,9 +64,6 @@ export const LiveTablesMonitoring: React.FC = () => {
                 شیفت فعال عصر
               </span>
             </div>
-            <p className="text-[#6E6B67] text-base mt-0.5">
-              پایش لحظه‌ای سفارشات سر میزها، پیجر مهمانداران و گردش کار مطبخ عمارت ودودیان
-            </p>
           </div>
         </div>
 

@@ -1,28 +1,55 @@
 import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
+import { normalizeDigits } from '../../shared/api/mappers';
 
+/**
+ * ورود یکپارچهٔ پرسنل و مدیر.
+ *
+ * - کد کاربری (بدون @): ورود باریستا/ویتر به فضای کار شیفت.
+ * - ایمیل (با @) + رمز: ورود مدیر به پنل مدیریت (Supabase Auth).
+ */
 export const AdminLogin: React.FC = () => {
-  const { setAdminView, showToast, loginAdmin, adminSession } = useApp();
-  const [email, setEmail] = useState('');
+  const { setAdminView, showToast, loginAdmin, loginWaiter, adminSession } = useApp();
+  const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
 
+  const isEmail = identifier.trim().includes('@');
+
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
-    setIsLoading(true);
 
-    const result = await loginAdmin(email, password);
-    setIsLoading(false);
+    const raw = identifier.trim();
+    const value = raw.includes('@') ? raw.toLowerCase() : normalizeDigits(raw).trim();
 
-    if (!result.ok) {
-      setError(result.message ?? 'ورود ناموفق بود.');
+    if (!value) {
+      setError('کد کاربری یا ایمیل خود را وارد کنید.');
       return;
     }
 
-    showToast('ورود موفق', 'خوش آمدید! دسترسی مدیریت عمارت فعال گردید.');
+    setIsLoading(true);
+    try {
+      if (value.includes('@')) {
+        const result = await loginAdmin(value, password);
+        if (!result.ok) {
+          setError(result.message ?? 'ورود ناموفق بود.');
+          return;
+        }
+        showToast('ورود موفق', 'خوش آمدید! دسترسی مدیریت عمارت فعال گردید.');
+      } else {
+        const result = await loginWaiter(value);
+        if (!result.ok) {
+          setError(result.message ?? 'ورود ناموفق بود.');
+          return;
+        }
+        showToast('ورود موفق', 'شیفت کاری شما آغاز شد.');
+      }
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -49,10 +76,10 @@ export const AdminLogin: React.FC = () => {
             </div>
 
             <h1 className="text-3xl font-bold text-[#002252] tracking-tight">
-              ورود به پنل مدیریت عمارت
+              ورود پرسنل و مدیر
             </h1>
             <p className="text-[#6E6B67] text-base mt-1.5 max-w-[320px]">
-              مدیریت سفارش‌ها، به‌روزرسانی منو و پایش گزارش‌های روزانه کافه موزه ودودیان
+              باریستا و مهماندار با کد کاربری، مدیر با ایمیل و رمز عبور وارد می‌شود
             </p>
           </div>
 
@@ -74,17 +101,20 @@ export const AdminLogin: React.FC = () => {
 
           <form onSubmit={handleLogin} className="mt-8 space-y-4">
             <div className="space-y-1.5">
-              <label className="text-base text-[#1E1B18] flex items-center gap-1.5 font-bold" htmlFor="email">
-                <span className="material-symbols-outlined text-lg text-[#BD8655]">mail</span>
-                <span>ایمیل مدیر</span>
+              <label className="text-base text-[#1E1B18] flex items-center gap-1.5 font-bold" htmlFor="identifier">
+                <span className="material-symbols-outlined text-lg text-[#BD8655]">badge</span>
+                <span>کد کاربری پرسنل یا ایمیل مدیر</span>
               </label>
               <div className="relative">
                 <input
-                  id="email"
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="admin@example.com"
+                  id="identifier"
+                  type="text"
+                  value={identifier}
+                  onChange={(e) => {
+                    setError('');
+                    setIdentifier(e.target.value);
+                  }}
+                  placeholder="مثلاً ۱۰۲۱ یا admin@example.com"
                   autoComplete="username"
                   dir="ltr"
                   required
@@ -94,39 +124,46 @@ export const AdminLogin: React.FC = () => {
                   <span className="material-symbols-outlined text-xl">person</span>
                 </div>
               </div>
+              <p className="text-xs text-[#6E6B67]">
+                {identifier.trim() && !isEmail
+                  ? 'ورود پرسنل با کد کاربری و بدون رمز انجام می‌شود.'
+                  : 'باریستا/مهماندار فقط کد کاربری را وارد می‌کند؛ مدیر ایمیل و رمز را.'}
+              </p>
             </div>
 
-            <div className="space-y-1.5">
-              <label className="text-base text-[#1E1B18] flex items-center gap-1.5 font-bold" htmlFor="password">
-                <span className="material-symbols-outlined text-lg text-[#BD8655]">lock</span>
-                <span>رمز عبور مدیریت</span>
-              </label>
-              <div className="relative">
-                <input
-                  id="password"
-                  type={showPassword ? 'text' : 'password'}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="رمز عبور خود را وارد کنید"
-                  autoComplete="current-password"
-                  dir="ltr"
-                  required
-                  className="w-full bg-[#FAF2EC] text-[#1E1B18] text-base rounded-xl pr-10 pl-10 py-3 outline-none focus:bg-white focus:border-[#002252] border border-[#EADBCE] transition-all font-bold text-left"
-                />
-                <div className="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none text-[#BD8655]">
-                  <span className="material-symbols-outlined text-xl">key</span>
+            {(!identifier.trim() || isEmail) && (
+              <div className="space-y-1.5">
+                <label className="text-base text-[#1E1B18] flex items-center gap-1.5 font-bold" htmlFor="password">
+                  <span className="material-symbols-outlined text-lg text-[#BD8655]">lock</span>
+                  <span>رمز عبور مدیر</span>
+                </label>
+                <div className="relative">
+                  <input
+                    id="password"
+                    type={showPassword ? 'text' : 'password'}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="رمز عبور خود را وارد کنید"
+                    autoComplete="current-password"
+                    dir="ltr"
+                    required={isEmail}
+                    className="w-full bg-[#FAF2EC] text-[#1E1B18] text-base rounded-xl pr-10 pl-10 py-3 outline-none focus:bg-white focus:border-[#002252] border border-[#EADBCE] transition-all font-bold text-left"
+                  />
+                  <div className="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none text-[#BD8655]">
+                    <span className="material-symbols-outlined text-xl">key</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="absolute inset-y-0 left-0 pl-3 flex items-center text-[#6E6B67] hover:text-[#002252] cursor-pointer"
+                  >
+                    <span className="material-symbols-outlined text-xl">
+                      {showPassword ? 'visibility_off' : 'visibility'}
+                    </span>
+                  </button>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute inset-y-0 left-0 pl-3 flex items-center text-[#6E6B67] hover:text-[#002252] cursor-pointer"
-                >
-                  <span className="material-symbols-outlined text-xl">
-                    {showPassword ? 'visibility_off' : 'visibility'}
-                  </span>
-                </button>
               </div>
-            </div>
+            )}
 
             <div className="flex items-center justify-between pt-1 text-sm">
               <span className="flex items-center gap-1.5 text-[#6E6B67]">
@@ -159,7 +196,7 @@ export const AdminLogin: React.FC = () => {
               disabled={isLoading}
               className="w-full bg-[#002252] text-white text-xl font-bold py-3.5 px-4 rounded-xl shadow-md hover:bg-[#00377B] active:scale-[0.98] transition-all flex items-center justify-center gap-2 mt-4 cursor-pointer disabled:opacity-60"
             >
-              <span>{isLoading ? 'در حال تایید هویت...' : 'ورود به پنل ادمین'}</span>
+              <span>{isLoading ? 'در حال تایید هویت...' : 'ورود به سامانه'}</span>
               <span className="material-symbols-outlined text-xl rotate-180">arrow_forward</span>
             </button>
           </form>
@@ -168,7 +205,7 @@ export const AdminLogin: React.FC = () => {
           <div className="mt-6 pt-4 bg-[#FAF2EC] rounded-xl p-3 flex items-start gap-2.5 border border-[#EADBCE]">
             <span className="material-symbols-outlined text-[#BD8655] text-xl shrink-0 mt-0.5">verified_user</span>
             <p className="text-xs text-[#6E6B67] leading-relaxed text-right">
-              دسترسی به این بخش صرفاً مخصوص مدیران و سرپرستان شیفت کافه و موزه ودودیان می‌باشد. تمامی ورودها در سامانه ثبت و پایش می‌شوند.
+              دسترسی به این بخش صرفاً مخصوص مدیران، سرپرستان شیفت، باریستاها و مهمانداران کافه و موزه ودودیان می‌باشد. تمامی ورودها در سامانه ثبت و پایش می‌شوند.
             </p>
           </div>
         </div>

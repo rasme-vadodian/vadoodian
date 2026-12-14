@@ -25,7 +25,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
   const adminInitial = adminName.trim().charAt(0) || 'م';
 
   const navItems: { view: AdminView; label: string; icon: string }[] = [
-    { view: 'live_tables', label: 'میزهای زنده و سفارش‌ها', icon: 'table_restaurant' },
+    { view: 'live_tables', label: 'مدیریت سفارش‌ها و میزها', icon: 'table_restaurant' },
     { view: 'orders_list', label: 'فهرست سفارشات', icon: 'receipt_long' },
     { view: 'menu_management', label: 'مدیریت منو و اقلام', icon: 'restaurant_menu' },
     { view: 'site_settings', label: 'مدیریت صفحه اول منو', icon: 'dashboard_customize' },
@@ -195,15 +195,6 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
               <span className="material-symbols-outlined text-lg text-[#BD8655]">add_circle</span>
               <span>افزودن محصول</span>
             </button>
-
-            <div className="h-6 w-px bg-[#EADBCE]"></div>
-
-            <div className="flex items-center gap-2">
-              <span className="text-lg font-bold text-[#002252]">{adminName}</span>
-              <span className="text-xs px-2 py-0.5 rounded-full bg-[#BD8655]/15 text-[#835428] font-bold hidden sm:inline">
-                سرپرست مجموعه
-              </span>
-            </div>
           </div>
         </header>
 

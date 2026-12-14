@@ -4,10 +4,9 @@ import { useApp } from '../../context/AppContext';
 /**
  * صفحه ورود عمومی.
  *
- * سه مسیر مستقل از هم:
+ * دو مسیر مستقل از هم:
  *  - مشتری: فقط با اسکن QR روی میز
- *  - مهماندار و باریستا: /waiter/login (نقش از روی کد پرسنلی تشخیص داده می‌شود)
- *  - مدیر: /admin/login
+ *  - پرسنل و مدیر: /admin/login (کد کاربری برای مهماندار/باریستا، ایمیل و رمز برای مدیر)
  *
  * هیچ لینکی بین این نواحی جابه‌جایی نمی‌کند تا سطح دسترسی هر نقش
  * جدا بماند.
@@ -55,38 +54,16 @@ export const LandingPage: React.FC = () => {
           </div>
         </div>
 
-        {/* ورود پرسنل */}
-        <div className="w-full grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <button
-            type="button"
-            onClick={() => navigate('/waiter/login')}
-            className="flex flex-col items-center justify-center gap-2 bg-[#002252] hover:bg-[#00377B] text-white rounded-2xl p-4 shadow-md transition-all active:scale-95 cursor-pointer"
-          >
-            <span className="material-symbols-outlined text-3xl text-[#F8BA84]">badge</span>
-            <span className="font-bold text-base">ورود مهماندار</span>
-            <span className="text-xs text-white/70">ورود با کد کاربری</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => navigate('/waiter/login')}
-            className="flex flex-col items-center justify-center gap-2 bg-[#BD8655] hover:bg-[#a6754a] text-white rounded-2xl p-4 shadow-md transition-all active:scale-95 cursor-pointer"
-          >
-            <span className="material-symbols-outlined text-3xl text-[#FFE8D2]">local_cafe</span>
-            <span className="font-bold text-base">ورود باریستا</span>
-            <span className="text-xs text-white/80">ورود با کد کاربری</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => navigate('/admin/login')}
-            className="flex flex-col items-center justify-center gap-2 bg-white hover:bg-[#FAF2EC] text-[#002252] border border-[#EADBCE] rounded-2xl p-4 shadow-sm transition-all active:scale-95 cursor-pointer"
-          >
-            <span className="material-symbols-outlined text-3xl text-[#BD8655]">admin_panel_settings</span>
-            <span className="font-bold text-base">ورود مدیریت</span>
-            <span className="text-xs text-[#6E6B67]">حساب ادمین</span>
-          </button>
-        </div>
+        {/* ورود پرسنل و مدیر */}
+        <button
+          type="button"
+          onClick={() => navigate('/admin/login')}
+          className="w-full flex flex-col items-center justify-center gap-2 bg-[#002252] hover:bg-[#00377B] text-white rounded-2xl p-5 shadow-md transition-all active:scale-95 cursor-pointer"
+        >
+          <span className="material-symbols-outlined text-3xl text-[#F8BA84]">admin_panel_settings</span>
+          <span className="font-bold text-lg">ورود پرسنل و مدیر</span>
+          <span className="text-xs text-white/70">باریستا و مهماندار با کد کاربری · مدیر با ایمیل و رمز</span>
+        </button>
 
         <p className="text-xs text-[#6E6B67] mt-8 leading-relaxed">
           هر بخش فقط برای نقش خودش طراحی شده است؛ مهمان‌ها به پنل پرسنل و پرسنل به
