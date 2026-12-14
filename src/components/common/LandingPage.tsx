@@ -64,7 +64,7 @@ export const LandingPage: React.FC = () => {
           >
             <span className="material-symbols-outlined text-3xl text-[#F8BA84]">badge</span>
             <span className="font-bold text-base">ورود مهماندار</span>
-            <span className="text-xs text-white/70">کد پرسنلی + پین</span>
+            <span className="text-xs text-white/70">ورود با کد کاربری</span>
           </button>
 
           <button
@@ -74,7 +74,7 @@ export const LandingPage: React.FC = () => {
           >
             <span className="material-symbols-outlined text-3xl text-[#FFE8D2]">local_cafe</span>
             <span className="font-bold text-base">ورود باریستا</span>
-            <span className="text-xs text-white/80">کد پرسنلی + پین</span>
+            <span className="text-xs text-white/80">ورود با کد کاربری</span>
           </button>
 
           <button

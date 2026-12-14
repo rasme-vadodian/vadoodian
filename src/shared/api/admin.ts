@@ -197,7 +197,7 @@ export async function upsertWaiter(input: {
   await upsertStaff({ ...input, role: 'waiter' });
 }
 
-/** ثبت/ویرایش پرسنل با نقش ویتر یا باریستا (هر دو با کد پرسنلی + پین وارد میشوند). */
+/** ثبت/ویرایش پرسنل با نقش ویتر یا باریستا (هر دو فقط با کد پرسنلی وارد میشوند). */
 export async function upsertStaff(input: {
   id?: string;
   name: string;

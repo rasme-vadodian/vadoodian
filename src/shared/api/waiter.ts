@@ -14,7 +14,7 @@ import { notifyBoard } from '../realtime/board';
 /**
  * لایه داده ویتر.
  *
- * ویترها کاربر Supabase Auth ندارند؛ ورود با کد + پین انجام می‌شود و
+ * ویترها کاربر Supabase Auth ندارند؛ ورود فقط با کد کاربری انجام می‌شود و
  * سرور یک توکن کوتاه‌عمر در staff_sessions صادر می‌کند.
  */
 
@@ -175,10 +175,11 @@ export async function setWaiterAvailability(
   return true;
 }
 
-export async function loginWaiter(code: string, pin: string): Promise<WaiterLoginResult> {
+export async function loginWaiter(code: string): Promise<WaiterLoginResult> {
   const { data, error } = await supabase.rpc('waiter_login', {
     p_code: code,
-    p_pin: pin,
+    // برای سازگاری با نسخه‌های قدیمی تابع؛ مقدارش نادیده گرفته می‌شود.
+    p_pin: '',
   });
 
   if (error) {
@@ -205,7 +206,7 @@ export async function loginWaiter(code: string, pin: string): Promise<WaiterLogi
     return {
       ok: false,
       error: payload?.error ?? 'invalid',
-      message: payload?.message ?? 'کد یا پین اشتباه است.',
+      message: payload?.message ?? 'کد کاربری اشتباه است.',
     };
   }
 

@@ -107,7 +107,7 @@ export const GlobalModeBar: React.FC = () => {
           <optgroup label="صفحات تبلت مهماندار (ویتر)">
             <option value="waiter:waiter_workspace">میز کار و هشدارهای مهماندار</option>
             <option value="waiter:waiter_ordering">فرم ثبت سفارش میز ۴</option>
-            <option value="waiter:waiter_login">ورود مهمانداران با پین‌پد لمسی</option>
+            <option value="waiter:waiter_login">ورود مهمانداران با کد کاربری</option>
           </optgroup>
           <optgroup label="صفحات مشتری (سر میز)">
             <option value="customer:customer_quick_grid">منوی سریع و شبکه‌ای (سفارش فوری سر میز)</option>

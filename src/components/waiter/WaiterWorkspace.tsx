@@ -242,7 +242,7 @@ export const WaiterWorkspace: React.FC = () => {
     window.setTimeout(() => setBusyCallId(null), 800);
   };
 
-  // باریستا با همان کد و پین وارد میشود، اما پنل مخصوص خود را میبیند.
+  // باریستا با همان کد کاربری وارد میشود، اما پنل مخصوص خود را میبیند.
   if (staffRole === 'barista') return <BaristaWorkspace />;
 
   return (

@@ -1,6 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useApp } from '../../context/AppContext';
 import { MenuItem } from '../../types';
+import { uploadSiteImage } from '../../shared/api/uploads';
+
+const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+const MAX_IMAGE_BYTES = 3 * 1024 * 1024;
 
 export const ProductEditForm: React.FC = () => {
   const {
@@ -11,7 +15,8 @@ export const ProductEditForm: React.FC = () => {
     deleteProduct,
     setAdminView,
     toPersianDigits,
-    formatPrice
+    formatPrice,
+    showToast
   } = useApp();
 
   const existingProduct = products.find((p) => p.id === selectedProductId);
@@ -27,6 +32,8 @@ export const ProductEditForm: React.FC = () => {
   const [isFeatured, setIsFeatured] = useState(true);
   const [showInQR, setShowInQR] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     if (existingProduct) {
@@ -55,8 +62,41 @@ export const ProductEditForm: React.FC = () => {
     }
   }, [existingProduct]);
 
+  const handleImageFile = async (file?: File) => {
+    if (!file) return;
+
+    if (!ALLOWED_TYPES.includes(file.type)) {
+      showToast('فرمت نامجاز', 'فقط تصویر JPG، PNG یا WebP قابل آپلود است.');
+      return;
+    }
+
+    if (file.size > MAX_IMAGE_BYTES) {
+      showToast('حجم زیاد', 'حجم تصویر باید حداکثر ۳ مگابایت باشد.');
+      return;
+    }
+
+    setUploading(true);
+    try {
+      const url = await uploadSiteImage(file);
+      setImage(url);
+      showToast('آپلود شد', 'تصویر محصول با موفقیت آپلود شد.');
+    } catch (error) {
+      showToast(
+        'خطا در آپلود',
+        error instanceof Error ? error.message : 'آپلود تصویر ناموفق بود.'
+      );
+    } finally {
+      setUploading(false);
+      if (fileInputRef.current) fileInputRef.current.value = '';
+    }
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (uploading) {
+      showToast('صبر کنید', 'آپلود تصویر هنوز کامل نشده است.');
+      return;
+    }
     setIsSaving(true);
 
     const productPayload: MenuItem = {
@@ -121,7 +161,7 @@ export const ProductEditForm: React.FC = () => {
           <button
             type="button"
             onClick={handleSubmit}
-            disabled={isSaving}
+            disabled={isSaving || uploading}
             className="px-5 py-2 rounded-xl bg-[#002252] hover:bg-[#00377B] text-white font-bold text-base shadow-md transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
           >
             <span className="material-symbols-outlined text-lg">save</span>
@@ -318,9 +358,29 @@ export const ProductEditForm: React.FC = () => {
               </div>
             </div>
 
+            {/* Upload Image */}
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              className="hidden"
+              onChange={(e) => void handleImageFile(e.target.files?.[0])}
+            />
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={uploading}
+              className="w-full py-2.5 rounded-xl bg-[#FAF2EC] hover:bg-[#FFDCC1] text-[#835428] border border-[#EADBCE] font-bold text-base transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+            >
+              <span className="material-symbols-outlined text-xl">
+                {uploading ? 'progress_activity' : 'upload'}
+              </span>
+              <span>{uploading ? 'در حال آپلود...' : 'انتخاب و آپلود عکس'}</span>
+            </button>
+
             {/* Image URL input */}
             <div className="flex flex-col gap-1">
-              <label className="text-sm font-bold text-[#1E1B18]">نشانی تصویر محصول (URL):</label>
+              <label className="text-sm font-bold text-[#1E1B18]">یا نشانی تصویر محصول (URL):</label>
               <input
                 type="text"
                 value={image}
@@ -376,7 +436,7 @@ export const ProductEditForm: React.FC = () => {
           <div className="bg-white p-5 rounded-2xl shadow-xs border border-[#EADBCE] flex flex-col gap-3">
             <button
               type="submit"
-              disabled={isSaving}
+              disabled={isSaving || uploading}
               className="w-full py-3.5 rounded-xl bg-[#002252] hover:bg-[#00377B] text-white text-xl font-bold shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
             >
               <span className="material-symbols-outlined text-2xl">check_circle</span>

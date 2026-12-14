@@ -9,7 +9,6 @@ export const StaffPerformance: React.FC = () => {
   const {
     waiters,
     refreshData,
-    updateWaiterPin,
     deleteWaiter,
     toPersianDigits,
     formatPrice,
@@ -20,24 +19,13 @@ export const StaffPerformance: React.FC = () => {
   const [editingId, setEditingId] = useState<string | undefined>(undefined);
   const [name, setName] = useState('');
   const [code, setCode] = useState('');
-  const [pin, setPin] = useState('');
   const [shift, setShift] = useState('شیفت عصر (۱۶:۰۰ الی ۲۴:۰۰)');
   const [role, setRole] = useState<StaffRoleOption>('waiter');
 
-  // Quick pin editing state map
-  const [pinInputs, setPinInputs] = useState<{ [code: string]: string }>({});
-  const [showPinState, setShowPinState] = useState<{ [code: string]: boolean }>({});
-
   const handleFormSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const needsPin = formMode === 'create';
-    if (!name.trim() || !code.trim() || (needsPin && pin.length < 4)) {
-      showToast(
-        'خطا',
-        needsPin
-          ? 'لطفاً نام، کد کاربری و پین ۴ رقمی را کامل وارد فرمایید.'
-          : 'نام و کد کاربری را وارد فرمایید. برای تغییر پین، فیلد پین را پر کنید.'
-      );
+    if (!name.trim() || !code.trim()) {
+      showToast('خطا', 'لطفاً نام و کد کاربری را کامل وارد فرمایید.');
       return;
     }
 
@@ -45,7 +33,6 @@ export const StaffPerformance: React.FC = () => {
       id: editingId,
       name: name.trim(),
       code: code.trim(),
-      pin: pin.trim(),
       shift,
       role,
     })
@@ -63,7 +50,6 @@ export const StaffPerformance: React.FC = () => {
     // Reset form
     setName('');
     setCode('');
-    setPin('');
     setRole('waiter');
     setEditingId(undefined);
     setFormMode('create');
@@ -72,21 +58,11 @@ export const StaffPerformance: React.FC = () => {
   const startEditWaiter = (waiter: Waiter) => {
     setName(waiter.name);
     setCode(waiter.code);
-    setPin('');
     setShift(waiter.shift);
     setRole(waiter.role === 'barista' ? 'barista' : 'waiter');
     setEditingId(waiter.id);
     setFormMode('edit');
     window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
-  const handleSaveInlinePin = (waiterCode: string) => {
-    const newPin = pinInputs[waiterCode];
-    if (!newPin || newPin.length < 4) {
-      showToast('خطا', 'پین باید دقیقاً ۴ رقم باشد.');
-      return;
-    }
-    updateWaiterPin(waiterCode, newPin);
   };
 
   return (
@@ -99,7 +75,7 @@ export const StaffPerformance: React.FC = () => {
             <h1 className="text-3xl font-bold text-[#002252] tracking-tight">عملکرد ویترها و پرسنل</h1>
           </div>
           <p className="text-[#6E6B67] text-lg mt-1 mr-4">
-            مدیریت وضعیت و دسترسی پرسنل و ویترهای سالن • ثبت سریع، ویرایش دسترسی‌ها و پین ورود
+            مدیریت وضعیت و دسترسی پرسنل و ویترهای سالن • ثبت سریع و ویرایش کد کاربری
           </p>
         </div>
 
@@ -119,7 +95,7 @@ export const StaffPerformance: React.FC = () => {
               {formMode === 'create' ? 'person_add' : 'edit_square'}
             </span>
             <h2 className="text-2xl font-bold text-[#002252]">
-              {formMode === 'create' ? 'ثبت پرسنل جدید' : `ویرایش مشخصات ویتر: ${name}`}
+              {formMode === 'create' ? 'ثبت پرسنل جدید' : `ویرایش مشخصات پرسنل: ${name}`}
             </h2>
           </div>
 
@@ -131,7 +107,6 @@ export const StaffPerformance: React.FC = () => {
                 setEditingId(undefined);
                 setName('');
                 setCode('');
-                setPin('');
                 setRole('waiter');
               }}
               className="text-sm text-[#835428] font-bold hover:underline cursor-pointer"
@@ -176,23 +151,6 @@ export const StaffPerformance: React.FC = () => {
               />
             </div>
 
-            {/* 4-digit PIN */}
-            <div className="flex flex-col gap-1.5">
-              <label className="text-base font-bold text-[#1E1B18] flex items-center gap-1.5">
-                <span className="material-symbols-outlined text-base text-[#BD8655]">lock</span>
-                <span>پین ورود (۴ رقم)</span>
-              </label>
-              <input
-                type="password"
-                maxLength={4}
-                value={pin}
-                onChange={(e) => setPin(e.target.value)}
-                placeholder={formMode === 'edit' ? 'برای عدم تغییر خالی بگذارید' : '••••'}
-                required={formMode === 'create'}
-                className="w-full px-3.5 py-2 text-center tracking-widest rounded-xl bg-[#FAF2EC]/50 border border-[#EADBCE] text-2xl font-bold text-[#002252] outline-none focus:bg-white focus:border-[#002252] transition-all font-mono"
-              />
-            </div>
-
             {/* Role */}
             <div className="flex flex-col gap-1.5">
               <label className="text-base font-bold text-[#1E1B18] flex items-center gap-1.5">
@@ -230,7 +188,7 @@ export const StaffPerformance: React.FC = () => {
           <div className="pt-4 border-t border-[#EADBCE] flex flex-col sm:flex-row items-center justify-between gap-4">
             <div className="flex items-center gap-2 text-[#6E6B67] text-sm">
               <span className="material-symbols-outlined text-base text-[#BD8655]">info</span>
-              <span>کد کاربری و پین چهاررقمی برای ورود پرسنل به اپلیکیشن سفارش‌گیر تبلت استفاده می‌شود.</span>
+              <span>پرسنل فقط با همین کد کاربری وارد اپلیکیشن سفارش‌گیر تبلت می‌شوند؛ پین لازم نیست.</span>
             </div>
 
             <div className="flex items-center gap-3 w-full sm:w-auto justify-end">
@@ -254,7 +212,7 @@ export const StaffPerformance: React.FC = () => {
             <span className="material-symbols-outlined text-2xl text-[#002252]">groups</span>
             <div>
               <h2 className="text-2xl font-bold text-[#002252] leading-tight">فهرست و آمار عملکرد پرسنل</h2>
-              <p className="text-xs text-[#6E6B67]">پایش فروش، تعداد سفارشات و امکان ویرایش سریع پین ورود</p>
+              <p className="text-xs text-[#6E6B67]">پایش فروش، تعداد سفارشات و اطلاعات پرسنل</p>
             </div>
           </div>
         </div>
@@ -270,20 +228,11 @@ export const StaffPerformance: React.FC = () => {
                 <th className="py-3.5 px-4 text-center">شیفت کاری</th>
                 <th className="py-3.5 px-4 text-center">سفارش‌های ثبت‌شده</th>
                 <th className="py-3.5 px-4 text-center">مجموع فروش (تومان)</th>
-                <th className="py-3.5 px-4 text-center">
-                  <div className="inline-flex items-center gap-1">
-                    <span>پین ورود</span>
-                    <span className="text-xs text-[#835428] font-normal">(ویرایش سریع)</span>
-                  </div>
-                </th>
                 <th className="py-3.5 px-6 text-center">عملیات</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#EADBCE] text-base">
               {waiters.map((waiter) => {
-                const currentVal = pinInputs[waiter.code] !== undefined ? pinInputs[waiter.code] : waiter.pin;
-                const isPassword = !showPinState[waiter.code];
-
                 return (
                   <tr key={waiter.id} className="hover:bg-[#FAF2EC]/40 transition-colors">
                     <td className="py-4 px-6">
@@ -324,45 +273,6 @@ export const StaffPerformance: React.FC = () => {
 
                     <td className="py-4 px-4 text-center font-bold text-[#835428] text-lg">
                       {formatPrice(waiter.totalSales)} <span className="text-xs text-[#6E6B67] font-normal">تومان</span>
-                    </td>
-
-                    {/* Quick PIN edit input with eye and check */}
-                    <td className="py-4 px-4 text-center">
-                      <div className="inline-flex items-center gap-1.5 p-1 px-2 rounded-xl bg-[#FAF2EC] border border-[#EADBCE] shadow-xs">
-                        <span className="material-symbols-outlined text-base text-[#BD8655]">lock</span>
-                        <input
-                          type={isPassword ? 'password' : 'text'}
-                          maxLength={4}
-                          value={currentVal}
-                          onChange={(e) =>
-                            setPinInputs({ ...pinInputs, [waiter.code]: e.target.value })
-                          }
-                          className="w-16 h-8 text-center font-mono text-base font-bold text-[#002252] tracking-widest bg-white border border-[#EADBCE] rounded-lg outline-none focus:border-[#002252]"
-                        />
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setShowPinState({
-                              ...showPinState,
-                              [waiter.code]: !showPinState[waiter.code]
-                            })
-                          }
-                          className="p-1 text-[#6E6B67] hover:text-[#002252] rounded-lg transition-colors cursor-pointer"
-                          title="نمایش / مخفی کردن پین"
-                        >
-                          <span className="material-symbols-outlined text-base">
-                            {isPassword ? 'visibility' : 'visibility_off'}
-                          </span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleSaveInlinePin(waiter.code)}
-                          className="p-1 text-emerald-800 hover:text-emerald-900 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg transition-colors cursor-pointer"
-                          title="ذخیره پین جدید"
-                        >
-                          <span className="material-symbols-outlined text-base">check</span>
-                        </button>
-                      </div>
                     </td>
 
                     <td className="py-4 px-6 text-center">

@@ -135,6 +135,13 @@ export async function setCategoryActive(slug: string, isActive: boolean): Promis
   if (error) throw error;
 }
 
+/** حذف کامل دسته‌بندی. اگر محصولی به آن وصل باشد، دیتابیس اجازه نمی‌دهد. */
+export async function deleteCategory(slug: string): Promise<void> {
+  const { error } = await supabase.from('categories').delete().eq('slug', slug);
+
+  if (error) throw error;
+}
+
 export async function createMenuItem(item: MenuItem): Promise<void> {
   const categoryId = await categoryIdBySlug(item.category);
   const { error } = await supabase.from('menu_items').insert(itemRow(item, categoryId));

@@ -19,6 +19,7 @@ import {
 } from '../shared/auth/admin';
 import {
   createMenuItem,
+  deleteCategory as deleteCategoryRpc,
   deleteMenuItem,
   fetchCatalog,
   insertCategory,
@@ -54,9 +55,7 @@ import {
   deactivateWaiter,
   deleteTable as deleteTableRpc,
   fetchAdminBoard,
-  setWaiterPin,
   updateAdminOrderStatus,
-  upsertWaiter,
 } from '../shared/api/admin';
 import { mapCall, mapOrder, mapOrderStatus } from '../shared/api/mappers';
 import { notifyBoard, subscribeToBoard } from '../shared/realtime/board';
@@ -118,7 +117,7 @@ interface AppContextType {
   // Waiter auth
   waiterSession: WaiterSession | null;
   waiterAuthLoading: boolean;
-  loginWaiter: (code: string, pin: string) => Promise<{ ok: boolean; message?: string }>;
+  loginWaiter: (code: string) => Promise<{ ok: boolean; message?: string }>;
   logoutWaiter: () => Promise<void>;
   waiterStats: { todayOrders: number; monthOrders: number; totalSales: number };
   activeWaiter: Waiter | null;
@@ -168,13 +167,12 @@ interface AppContextType {
   saveSiteSettings: (settings: SiteSettings) => Promise<boolean>;
 
   addCategory: (name: string, icon: string, order: number) => void;
+  deleteCategory: (id: string) => void;
   toggleCategoryStatus: (id: string) => void;
 
   addTable: (id: number, capacity: number) => void;
   deleteTable: (id: number) => void;
 
-  saveWaiter: (waiter: Partial<Waiter> & { name: string; code: string; pin: string }) => void;
-  updateWaiterPin: (code: string, newPin: string) => void;
   deleteWaiter: (id: string) => void;
 
   callWaiter: (tableNumber: number, tableName?: string) => void;
@@ -392,7 +390,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           setWaiterViewRaw('waiter_login');
           replacePath('/waiter/login');
           setRoute({ name: 'waiter-login' });
-          showToast('نشست پایان یافت', 'لطفاً دوباره با کد و پین وارد شوید.');
+          showToast('نشست پایان یافت', 'لطفاً دوباره با کد کاربری وارد شوید.');
           return;
         }
         if (state.staff) {
@@ -707,7 +705,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   // ---------- ویتر ----------
   const setWaiterView = (view: WaiterView) => {
     if (!waiterSession && view !== 'waiter_login') {
-      showToast('دسترسی محدود', 'برای ورود به تبلت مهماندار ابتدا کد و پین را وارد کنید.');
+      showToast('دسترسی محدود', 'برای ورود به تبلت مهماندار ابتدا کد کاربری را وارد کنید.');
       navigate('/waiter/login');
       return;
     }
@@ -722,8 +720,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   };
 
-  const loginWaiter = async (code: string, pin: string) => {
-    const result = await loginWaiterRpc(code, pin);
+  const loginWaiter = async (code: string) => {
+    const result = await loginWaiterRpc(code);
     if (!result.ok || !result.session) {
       return { ok: false, message: result.message ?? 'ورود ناموفق بود.' };
     }
@@ -903,6 +901,33 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       });
   };
 
+  const deleteCategory = (id: string) => {
+    const category = categories.find((c) => c.id === id);
+    if (!category) return;
+
+    const itemCount = products.filter((p) => p.category === id).length;
+    if (itemCount > 0) {
+      showToast(
+        'امکان حذف دسته‌بندی نیست',
+        `دسته‌بندی «${category.name}» ${toPersianDigits(itemCount)} محصول دارد؛ ابتدا محصولات را به دسته دیگری منتقل یا حذف کنید.`
+      );
+      return;
+    }
+
+    setCategories((prev) => prev.filter((c) => c.id !== id));
+    showToast('حذف دسته‌بندی', `دسته‌بندی «${category.name}» حذف شد.`);
+
+    void deleteCategoryRpc(id)
+      .then(() => {
+        refreshCatalog();
+        notifyBoard();
+      })
+      .catch(async () => {
+        showToast('خطا در حذف', 'حذف دسته‌بندی از دیتابیس ناموفق بود.');
+        await refreshCatalog();
+      });
+  };
+
   const toggleCategoryStatus = (id: string) => {
     const current = categories.find((c) => c.id === id);
     if (!current) return;
@@ -954,46 +979,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   // ---------- پرسنل ----------
-  const saveWaiter = (waiterData: Partial<Waiter> & { name: string; code: string; pin: string }) => {
-    if (!adminSession) return;
-    const existing = waiterData.id
-      ? waiters.find((w) => w.id === waiterData.id)
-      : waiters.find((w) => w.code === waiterData.code);
-
-    void upsertWaiter({
-      id: existing?.id,
-      name: waiterData.name,
-      code: waiterData.code,
-      pin: waiterData.pin,
-      shift: waiterData.shift || 'شیفت عصر (۱۶:۰۰ الی ۲۴:۰۰)',
-    })
-      .then(() => {
-        showToast('ثبت ویتر', `مشخصات ویتر ${waiterData.name} با موفقیت ذخیره شد.`);
-        void refreshAdminData();
-      })
-      .catch((error: unknown) => {
-        showToast('خطا', error instanceof Error ? error.message : 'ذخیره ویتر ناموفق بود.');
-      });
-  };
-
-  const updateWaiterPin = (code: string, newPin: string) => {
-    if (!adminSession) return;
-    const waiter = waiters.find((w) => w.code === code);
-    if (!waiter) {
-      showToast('خطا', 'ویتر پیدا نشد. صفحه را تازه کنید.');
-      return;
-    }
-
-    void setWaiterPin(waiter.id, newPin)
-      .then(() => {
-        showToast('تغییر پین', `پین ورود ${waiter.name} با موفقیت تغییر یافت.`);
-        void refreshAdminData();
-      })
-      .catch((error: unknown) => {
-        showToast('خطا', error instanceof Error ? error.message : 'تغییر پین ناموفق بود.');
-      });
-  };
-
   const deleteWaiter = (id: string) => {
     if (!adminSession) return;
     void deactivateWaiter(id)
@@ -1268,11 +1253,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     deleteProduct,
     saveSiteSettings,
     addCategory,
+    deleteCategory,
     toggleCategoryStatus,
     addTable,
     deleteTable,
-    saveWaiter,
-    updateWaiterPin,
     deleteWaiter,
     callWaiter,
     acceptCall,

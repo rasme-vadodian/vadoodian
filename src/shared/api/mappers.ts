@@ -1,6 +1,6 @@
 import type { Order, OrderItem, TableItem, Waiter, WaiterCall } from '../../types';
 
-/** ارقام فارسی/عربی را به لاتین تبدیل می‌کند (کد پرسنلی و پین). */
+/** ارقام فارسی/عربی را به لاتین تبدیل می‌کند (کد پرسنلی). */
 export function normalizeDigits(input: string): string {
   return (input ?? '')
     .replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))

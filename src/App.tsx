@@ -15,7 +15,7 @@ import { StaffPerformance } from './components/admin/StaffPerformance';
 import { AdminLogin } from './components/admin/AdminLogin';
 
 // Waiter Views
-import { WaiterPinLogin } from './components/waiter/WaiterPinLogin';
+import { StaffLogin } from './components/waiter/StaffLogin';
 import { WaiterWorkspace } from './components/waiter/WaiterWorkspace';
 import { WaiterOrderTaking } from './components/waiter/WaiterOrderTaking';
 import { WaiterProfileModal } from './components/waiter/WaiterProfileModal';
@@ -122,7 +122,7 @@ const MainAppContent: React.FC = () => {
 
     if (mode === 'waiter') {
       if (waiterAuthLoading) return <ScreenLoading label="بررسی نشست مهماندار..." />;
-      if (!waiterSession || waiterView === 'waiter_login') return <WaiterPinLogin />;
+      if (!waiterSession || waiterView === 'waiter_login') return <StaffLogin />;
       return (
         <>
           {waiterView === 'waiter_workspace' && <WaiterWorkspace />}

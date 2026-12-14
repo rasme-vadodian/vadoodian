@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
-import { CategoryId, MenuItem } from '../../types';
+import { Category, CategoryId, MenuItem } from '../../types';
 
 export const MenuManagement: React.FC = () => {
   const {
@@ -12,6 +12,7 @@ export const MenuManagement: React.FC = () => {
     setSelectedProductId,
     setAdminView,
     addCategory,
+    deleteCategory,
     addTable,
     deleteTable,
     categoryModalOpen,
@@ -58,6 +59,21 @@ export const MenuManagement: React.FC = () => {
     if (!newCatName.trim()) return;
     addCategory(newCatName.trim(), newCatIcon, parseInt(newCatOrder, 10) || 5);
     setNewCatName('');
+  };
+
+  const handleDeleteCategory = (category: Category) => {
+    const count = products.filter((p) => p.category === category.id).length;
+    if (count > 0) {
+      showToast(
+        'امکان حذف نیست',
+        `دسته‌بندی «${category.name}» ${toPersianDigits(count)} محصول دارد؛ ابتدا محصولات را جابه‌جا یا حذف کنید.`
+      );
+      return;
+    }
+    if (!confirm(`دسته‌بندی «${category.name}» حذف شود؟`)) return;
+
+    if (categoryFilter === category.id) setCategoryFilter('all');
+    deleteCategory(category.id);
   };
 
   const handleAddTableSubmit = (e: React.FormEvent) => {
@@ -424,6 +440,7 @@ export const MenuManagement: React.FC = () => {
                     <th className="py-2.5 px-3">نام دسته‌بندی</th>
                     <th className="py-2.5 px-3 text-center">تعداد محصولات</th>
                     <th className="py-2.5 px-3 text-center">وضعیت</th>
+                    <th className="py-2.5 px-3 text-center w-16">عملیات</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#EADBCE]/50">
@@ -451,6 +468,20 @@ export const MenuManagement: React.FC = () => {
                           <span className="inline-flex items-center gap-1 text-xs text-emerald-800 font-bold">
                             <span className="w-2 h-2 rounded-full bg-emerald-600"></span> فعال
                           </span>
+                        </td>
+                        <td className="py-2.5 px-3 text-center">
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteCategory(cat)}
+                            className={`w-7 h-7 rounded-lg flex items-center justify-center mx-auto transition-colors cursor-pointer ${
+                              count > 0
+                                ? 'text-[#C4B8AD] hover:bg-[#FAF2EC]'
+                                : 'text-red-600 hover:bg-red-50'
+                            }`}
+                            title={count > 0 ? 'ابتدا محصولات این دسته را جابه‌جا کنید' : 'حذف دسته‌بندی'}
+                          >
+                            <span className="material-symbols-outlined text-base">delete</span>
+                          </button>
                         </td>
                       </tr>
                     );
@@ -676,6 +707,7 @@ export const MenuManagement: React.FC = () => {
                       <th className="p-3">عنوان دسته</th>
                       <th className="p-3 text-center">اقلام</th>
                       <th className="p-3 text-center">وضعیت</th>
+                      <th className="p-3 text-center w-16">عملیات</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#EADBCE]">
@@ -689,6 +721,16 @@ export const MenuManagement: React.FC = () => {
                           {toPersianDigits(products.filter((p) => p.category === c.id).length)} قلم
                         </td>
                         <td className="p-3 text-center text-emerald-700 font-bold text-sm">فعال</td>
+                        <td className="p-3 text-center">
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteCategory(c)}
+                            className="w-7 h-7 rounded-lg flex items-center justify-center mx-auto text-red-600 hover:bg-red-50 transition-colors cursor-pointer"
+                            title="حذف دسته‌بندی"
+                          >
+                            <span className="material-symbols-outlined text-base">delete</span>
+                          </button>
+                        </td>
                       </tr>
                     ))}
                   </tbody>
