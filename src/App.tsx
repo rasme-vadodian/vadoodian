@@ -24,6 +24,7 @@ import { WaiterProfileModal } from './components/waiter/WaiterProfileModal';
 import { CustomerMenu } from './components/customer/CustomerMenu';
 import { CustomerQuickGrid } from './components/customer/CustomerQuickGrid';
 import { CustomerItemDetail } from './components/customer/CustomerItemDetail';
+import { MenuPreview } from './components/customer/MenuPreview';
 
 /** نوار تغییر نقش فقط در محیط توسعه و با ?demo=1 فعال می‌شود. */
 const demoBarEnabled = (): boolean => {
@@ -102,6 +103,10 @@ const MainAppContent: React.FC = () => {
   const content = (() => {
     if (mode === 'home') {
       return <LandingPage />;
+    }
+
+    if (mode === 'menu') {
+      return <MenuPreview />;
     }
 
     if (mode === 'admin') {

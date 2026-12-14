@@ -18,6 +18,7 @@
 
 export type Route =
   | { name: 'home' }
+  | { name: 'menu' }
   | { name: 'customer'; qrToken: string }
   | { name: 'waiter-login' }
   | { name: 'waiter-workspace' }
@@ -49,6 +50,8 @@ export function parseRoute(pathname: string): Route {
   const parts = segments(pathname);
 
   if (parts.length === 0) return { name: 'home' };
+
+  if (parts[0] === 'menu') return { name: 'menu' };
 
   if (parts[0] === 't' && parts[1]) {
     return { name: 'customer', qrToken: parts[1] };
@@ -87,6 +90,8 @@ export function parseRoute(pathname: string): Route {
 
 export function routePath(route: Route): string {
   switch (route.name) {
+    case 'menu':
+      return '/menu';
     case 'customer':
       return `/t/${route.qrToken}`;
     case 'waiter-login':

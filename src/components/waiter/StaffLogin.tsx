@@ -102,6 +102,16 @@ export const StaffLogin: React.FC = () => {
             </span>
           </button>
         </form>
+
+        {/* مشاهده منو بدون ورود */}
+        <button
+          type="button"
+          onClick={() => navigate('/menu')}
+          className="mt-1 w-full flex items-center justify-center gap-2 rounded-2xl border border-[#BD8655]/50 bg-[#FAF2EC] px-4 py-3 text-[#835428] font-bold hover:bg-[#F4ECE6] transition-colors cursor-pointer"
+        >
+          <span className="material-symbols-outlined text-xl">restaurant_menu</span>
+          <span>دیدن منو</span>
+        </button>
       </div>
 
       {/* Footer Info */}

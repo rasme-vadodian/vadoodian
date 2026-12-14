@@ -74,7 +74,7 @@ const UUID_PATTERN =
 /** شناسه‌های ساخته‌شده در UI (مثل p-123) در دیتابیس وجود ندارند. */
 const isDatabaseId = (value: string) => UUID_PATTERN.test(value);
 
-export type AppMode = 'home' | 'admin' | 'waiter' | 'customer';
+export type AppMode = 'home' | 'menu' | 'admin' | 'waiter' | 'customer';
 
 export type AdminView = 
   | 'live_tables' 
@@ -514,6 +514,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         setModeState('home');
         break;
 
+      case 'menu':
+        setModeState('menu');
+        break;
+
       case 'customer':
         setModeState('customer');
         break;
@@ -752,6 +756,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   // ---------- کارهای عمومی ----------
   const setMode = (next: AppMode) => {
     if (next === 'home') navigate('/');
+    else if (next === 'menu') navigate('/menu');
     else if (next === 'admin') navigate(adminSession ? '/admin' : '/admin/login');
     else if (next === 'waiter') navigate(waiterSession ? '/waiter' : '/waiter/login');
     else if (next === 'customer') {

@@ -54,6 +54,17 @@ export const LandingPage: React.FC = () => {
           </div>
         </div>
 
+        {/* مشاهده منو */}
+        <button
+          type="button"
+          onClick={() => navigate('/menu')}
+          className="w-full flex flex-col items-center justify-center gap-2 bg-[#BD8655] hover:bg-[#A57446] text-white rounded-2xl p-5 shadow-md transition-all active:scale-95 cursor-pointer mb-3"
+        >
+          <span className="material-symbols-outlined text-3xl text-[#FFF8F4]">restaurant_menu</span>
+          <span className="font-bold text-lg">دیدن منو</span>
+          <span className="text-xs text-white/85">مشاهده اقلام و قیمت‌های کافه و موزه</span>
+        </button>
+
         {/* ورود پرسنل و مدیر */}
         <button
           type="button"

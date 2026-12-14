@@ -9,7 +9,7 @@ import { normalizeDigits } from '../../shared/api/mappers';
  * - ایمیل (با @) + رمز: ورود مدیر به پنل مدیریت (Supabase Auth).
  */
 export const AdminLogin: React.FC = () => {
-  const { setAdminView, showToast, loginAdmin, loginWaiter, adminSession } = useApp();
+  const { setAdminView, showToast, loginAdmin, loginWaiter, adminSession, navigate } = useApp();
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -208,6 +208,16 @@ export const AdminLogin: React.FC = () => {
               دسترسی به این بخش صرفاً مخصوص مدیران، سرپرستان شیفت، باریستاها و مهمانداران کافه و موزه ودودیان می‌باشد. تمامی ورودها در سامانه ثبت و پایش می‌شوند.
             </p>
           </div>
+
+          {/* مشاهده منوی مشتری بدون ورود */}
+          <button
+            type="button"
+            onClick={() => navigate('/menu')}
+            className="mt-3 w-full flex items-center justify-center gap-2 rounded-xl border border-[#BD8655]/50 bg-[#FFF8F4] px-4 py-2.5 text-[#835428] font-bold hover:bg-[#FAF2EC] transition-colors cursor-pointer"
+          >
+            <span className="material-symbols-outlined text-xl">restaurant_menu</span>
+            <span>دیدن منو</span>
+          </button>
         </div>
       </div>
 
