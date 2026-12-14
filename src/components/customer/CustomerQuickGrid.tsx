@@ -53,40 +53,40 @@ export const CustomerQuickGrid: React.FC = () => {
       {/* 1. Header with View Switcher */}
       <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-[#EADBCE] shadow-xs px-4 pt-3 pb-2.5">
         <div className="flex items-center justify-between gap-2 mb-2.5">
-          <div className="flex items-center gap-2.5">
-            <div className="w-10 h-10 rounded-full overflow-hidden border border-[#BD8655]/40 shadow-xs bg-white p-0.5 shrink-0">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-9 h-9 rounded-full overflow-hidden border border-[#BD8655]/40 shadow-xs bg-white p-0.5 shrink-0">
               <img
                 src="https://lh3.googleusercontent.com/aida-public/AB6AXuDshXBocqdr-7Ym3kj9eC062gWD9l_KjpdF5wZUv6JeF7mccfU2DP53JjCwZy-ZhAAyhG0VZSwqC61oKS_TMXu0veDZlp1LqRvpHCht_9Y7iBIXUS5xxeogbqMQ5IvnjcZJXHzh3HIZAs0nsBxoCtGQwaEPX2nUlgtO48y92AlUNWsolhCW0p09S5xKIDi5wAfIPdxTn6aIByX0AivcVGMCqicFSDdttN7RnhPbpGfeaamurmxyUS8refHfPLXIlpENKiA"
-                alt="لوگوی کافه و موزه ودودیان"
+                alt="لوگوی کافه ودودیان"
                 className="w-full h-full object-contain"
               />
             </div>
-            <div className="flex flex-col">
-              <span className="text-xl font-bold text-[#002252] leading-none">کافه و موزه ودودیان</span>
-              <span className="text-xs text-[#835428] font-bold mt-0.5">
+            <div className="flex flex-col min-w-0">
+              <span className="text-lg font-bold text-[#002252] leading-tight whitespace-nowrap truncate">کافه ودودیان</span>
+              <span className="text-[11px] text-[#835428] font-bold leading-tight truncate">
                 {customerSession ? customerSession.tableName : 'میز مهمان'}
               </span>
             </div>
           </div>
 
           {/* Quick View Toggle (Switch between Quick Grid and Storytelling Menu) */}
-          <div className="flex items-center bg-[#FAF2EC] p-1 rounded-xl border border-[#EADBCE]">
+          <div className="flex items-center gap-0.5 bg-[#FAF2EC] p-1 rounded-xl border border-[#EADBCE] shrink-0">
             <button
               type="button"
               onClick={() => setCustomerView('customer_menu')}
-              className="px-2.5 py-1 rounded-lg text-xs font-bold text-[#6E6B67] hover:text-[#002252] transition-colors cursor-pointer flex items-center gap-1"
+              className="w-8 h-8 rounded-lg text-[#6E6B67] hover:text-[#002252] transition-colors cursor-pointer flex items-center justify-center"
               title="مشاهده نمای داستانی و کلاسیک"
+              aria-label="نمای کلاسیک"
             >
-              <span className="material-symbols-outlined text-base">view_headline</span>
-              <span>کلاسیک</span>
+              <span className="material-symbols-outlined text-lg">view_headline</span>
             </button>
             <button
               type="button"
-              className="px-2.5 py-1 rounded-lg text-xs font-bold bg-[#002252] text-white shadow-xs flex items-center gap-1"
+              className="w-8 h-8 rounded-lg bg-[#002252] text-white shadow-xs flex items-center justify-center"
               title="نمای شبکه‌ای سریع فعال است"
+              aria-label="نمای سریع"
             >
-              <span className="material-symbols-outlined text-base text-[#F8BA84]">grid_view</span>
-              <span>سریع</span>
+              <span className="material-symbols-outlined text-lg text-[#F8BA84]">grid_view</span>
             </button>
           </div>
         </div>

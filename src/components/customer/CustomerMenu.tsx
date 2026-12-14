@@ -100,41 +100,41 @@ export const CustomerMenu: React.FC = () => {
     <div className="w-full max-w-md mx-auto min-h-screen bg-[#FFF8F4] text-[#1E1B18] pb-32 relative select-none">
       {/* 1. Header (Image 24) */}
       <header className="sticky top-0 z-40 bg-[#FFF8F4]/90 backdrop-blur-md border-b border-[#BD8655]/25 shadow-xs">
-        <div className="px-4 h-20 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <div className="relative shrink-0 w-12 h-12 rounded-full overflow-hidden border-2 border-[#BD8655]/40 shadow-xs bg-white p-0.5">
+        <div className="px-4 h-14 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="relative shrink-0 w-9 h-9 rounded-full overflow-hidden border border-[#BD8655]/40 shadow-xs bg-white p-0.5">
               <img
                 src="https://lh3.googleusercontent.com/aida-public/AB6AXuDshXBocqdr-7Ym3kj9eC062gWD9l_KjpdF5wZUv6JeF7mccfU2DP53JjCwZy-ZhAAyhG0VZSwqC61oKS_TMXu0veDZlp1LqRvpHCht_9Y7iBIXUS5xxeogbqMQ5IvnjcZJXHzh3HIZAs0nsBxoCtGQwaEPX2nUlgtO48y92AlUNWsolhCW0p09S5xKIDi5wAfIPdxTn6aIByX0AivcVGMCqicFSDdttN7RnhPbpGfeaamurmxyUS8refHfPLXIlpENKiA"
-                alt="لوگوی کافه و موزه ودودیان"
+                alt="لوگوی کافه ودودیان"
                 className="w-full h-full object-contain"
               />
             </div>
-            <div className="flex flex-col">
-              <h1 className="text-2xl font-bold text-[#002252] leading-none">کافه و موزه تاریخی ودودیان</h1>
-              <span className="text-xs text-[#835428] font-bold mt-1">
+            <div className="flex flex-col min-w-0">
+              <h1 className="text-lg font-bold text-[#002252] leading-tight whitespace-nowrap truncate">کافه ودودیان</h1>
+              <span className="text-[11px] text-[#835428] font-bold leading-tight truncate">
                 {customerSession ? customerSession.tableName : 'میز مهمان'}
               </span>
             </div>
           </div>
 
           {/* Quick View Toggle */}
-          <div className="flex items-center gap-1 bg-[#FAF2EC] p-1 rounded-xl border border-[#BD8655]/30">
+          <div className="flex items-center gap-0.5 bg-[#FAF2EC] p-1 rounded-xl border border-[#BD8655]/30 shrink-0">
             <button
               type="button"
-              className="px-2.5 py-1 rounded-lg text-xs font-bold bg-[#002252] text-white shadow-xs flex items-center gap-1"
+              className="w-8 h-8 rounded-lg bg-[#002252] text-white shadow-xs flex items-center justify-center"
               title="نمای کلاسیک عمارتی"
+              aria-label="نمای کلاسیک"
             >
-              <span className="material-symbols-outlined text-sm">view_headline</span>
-              <span>کلاسیک</span>
+              <span className="material-symbols-outlined text-lg">view_headline</span>
             </button>
             <button
               type="button"
               onClick={() => setCustomerView('customer_quick_grid')}
-              className="px-2.5 py-1 rounded-lg text-xs font-bold text-[#6E6B67] hover:text-[#002252] transition-colors cursor-pointer flex items-center gap-1"
+              className="w-8 h-8 rounded-lg text-[#6E6B67] hover:text-[#002252] transition-colors cursor-pointer flex items-center justify-center"
               title="تغییر به منوی سریع شبکه‌ای"
+              aria-label="نمای سریع"
             >
-              <span className="material-symbols-outlined text-sm text-[#BD8655]">grid_view</span>
-              <span>سریع</span>
+              <span className="material-symbols-outlined text-lg text-[#BD8655]">grid_view</span>
             </button>
           </div>
         </div>
