@@ -124,8 +124,13 @@ export async function fetchAdminBoard(): Promise<AdminBoard> {
     statsByStaff.set(order.waiter_id, current);
   }
 
+  // پرسنل حذف‌شده فقط غیرفعال می‌شود (برای حفظ سابقهٔ سفارش‌ها)؛
+  // بنابراین در فهرست مدیریت فقط رکوردهای فعال نمایش داده می‌شوند.
   const staff = staffRows
-    .filter((row) => row.role === 'waiter' || row.role === 'barista')
+    .filter(
+      (row) =>
+        (row.role === 'waiter' || row.role === 'barista') && row.is_active !== false
+    )
     .map((row) => mapStaff(row, statsByStaff.get(row.id)));
 
   return { orders, tables, calls, staff };
