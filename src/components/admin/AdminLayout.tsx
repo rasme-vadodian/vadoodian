@@ -40,12 +40,15 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
         <div className="flex flex-col">
           {/* Brand Logo Header */}
           <div className="h-20 px-5 flex items-center gap-3 border-b border-[#EADBCE]/70 bg-[#F4ECE6]">
-            <div className="w-11 h-11 rounded-xl bg-[#002252] flex items-center justify-center text-white shadow-sm ring-2 ring-[#BD8655]/30 shrink-0">
-              <span className="material-symbols-outlined text-2xl text-[#F8BA84]">local_cafe</span>
+            <div className="w-12 h-12 rounded-full overflow-hidden border border-[#BD8655]/40 bg-[#002252] shadow-sm shrink-0">
+              <img
+                src="/brand/vadoodian-logo.png"
+                alt="لوگوی کافه و موزه ودودیان"
+                className="w-full h-full object-cover"
+              />
             </div>
             <div className="flex flex-col overflow-hidden">
               <span className="text-xl font-bold text-[#002252] leading-tight truncate">کافه و موزه ودودیان</span>
-              <span className="text-sm font-medium text-[#6E6B67] truncate">سامانه مدیریت عمارت</span>
             </div>
           </div>
 
