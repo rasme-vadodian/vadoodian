@@ -1,4 +1,5 @@
 import 'dotenv/config';
+import dotenv from 'dotenv';
 import express from 'express';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -15,6 +16,11 @@ import {
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const projectRoot = path.resolve(__dirname, '..');
+// متغیرهای عمومی فرانت (VITE_SUPABASE_*) در .env.production نگهداری می‌شوند؛
+// اگر SUPABASE_URL/ANON_KEY در محیط سرور نبود، از همان‌ها استفاده می‌کنیم.
+if (!process.env.SUPABASE_URL && !process.env.SUPABASE_ANON_KEY) {
+  dotenv.config({ path: path.join(projectRoot, '.env.production'), quiet: true });
+}
 const distDir = path.join(projectRoot, 'dist');
 const port = Number(process.env.PORT || 8080);
 

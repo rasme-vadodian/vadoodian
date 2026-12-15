@@ -19,6 +19,8 @@ RUN npm ci --omit=dev
 
 COPY --from=build /app/dist ./dist
 COPY server ./server
+# فقط شامل VITE_SUPABASE_URL و VITE_SUPABASE_ANON_KEY عمومی (برای احراز هویت API سرور)
+COPY .env.production ./
 
 EXPOSE 8080
 
