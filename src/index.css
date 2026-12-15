@@ -47,3 +47,98 @@
     border-radius: 4px;
   }
 }
+
+/* ------------------------------------------------------------------ */
+/* Brand loader                                                        */
+/* ------------------------------------------------------------------ */
+@keyframes brand-loader-arc {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes brand-loader-orbit {
+  to { transform: rotate(-360deg); }
+}
+
+@keyframes brand-loader-breathe {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.04); }
+}
+
+@keyframes brand-loader-ripple {
+  0% { transform: scale(0.74); opacity: 0.55; }
+  70% { opacity: 0; }
+  100% { transform: scale(1.28); opacity: 0; }
+}
+
+@keyframes brand-loader-shine {
+  0% { transform: translateX(-260%) rotate(14deg); opacity: 0; }
+  18% { opacity: 0.55; }
+  55% { transform: translateX(90%) rotate(14deg); opacity: 0.2; }
+  100% { transform: translateX(260%) rotate(14deg); opacity: 0; }
+}
+
+@keyframes brand-loader-bar {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(230%); }
+}
+
+@keyframes brand-loader-dot {
+  0%, 100% { opacity: 0.25; transform: translateY(0); }
+  40% { opacity: 1; transform: translateY(-2px); }
+}
+
+.brand-loader-pattern {
+  background-image: radial-gradient(rgba(0, 34, 82, 0.16) 1px, transparent 1px);
+  background-size: 22px 22px;
+  opacity: 0.22;
+  mask-image: radial-gradient(ellipse at center, transparent 32%, #000 78%);
+  -webkit-mask-image: radial-gradient(ellipse at center, transparent 32%, #000 78%);
+}
+
+.brand-loader-arc {
+  animation: brand-loader-arc 2.4s linear infinite;
+}
+
+.brand-loader-orbit {
+  animation: brand-loader-orbit 24s linear infinite;
+}
+
+.brand-loader-disc {
+  animation: brand-loader-breathe 3.2s ease-in-out infinite;
+}
+
+.brand-loader-ripple {
+  animation: brand-loader-ripple 2.8s ease-out infinite;
+}
+
+.brand-loader-shine {
+  animation: brand-loader-shine 3.8s ease-in-out infinite;
+}
+
+.brand-loader-bar {
+  animation: brand-loader-bar 1.7s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+
+.brand-loader-dots > span {
+  animation: brand-loader-dot 1.3s ease-in-out infinite;
+}
+
+.brand-loader-dots > span:nth-child(2) {
+  animation-delay: 0.16s;
+}
+
+.brand-loader-dots > span:nth-child(3) {
+  animation-delay: 0.32s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .brand-loader-arc,
+  .brand-loader-orbit,
+  .brand-loader-disc,
+  .brand-loader-ripple,
+  .brand-loader-shine,
+  .brand-loader-bar,
+  .brand-loader-dots > span {
+    animation: none;
+  }
+}

@@ -2,6 +2,7 @@ import React from 'react';
 import { AppProvider, useApp } from './context/AppContext';
 import { GlobalModeBar } from './components/common/GlobalModeBar';
 import { LandingPage } from './components/common/LandingPage';
+import { BrandLoader } from './components/common/BrandLoader';
 
 // Admin Views
 import { AdminLayout } from './components/admin/AdminLayout';
@@ -32,11 +33,8 @@ const demoBarEnabled = (): boolean => {
   return new URLSearchParams(window.location.search).get('demo') === '1';
 };
 
-const ScreenLoading: React.FC<{ label: string }> = ({ label }) => (
-  <div className="min-h-screen flex flex-col items-center justify-center gap-3 bg-[#FFF8F4] text-[#002252]">
-    <span className="material-symbols-outlined text-4xl animate-spin">progress_activity</span>
-    <p className="font-bold text-lg">{label}</p>
-  </div>
+const ScreenLoading: React.FC<{ label: string; hint?: string }> = ({ label, hint }) => (
+  <BrandLoader label={label} hint={hint} />
 );
 
 const CustomerGate: React.FC = () => {
@@ -76,7 +74,12 @@ const CustomerGate: React.FC = () => {
   }
 
   if (customerLoading || !customerSession) {
-    return <ScreenLoading label="در حال باز کردن میز..." />;
+    return (
+      <ScreenLoading
+        label="در حال باز کردن میز..."
+        hint="لحظه‌ای صبر کنید؛ منوی دیجیتال در حال آماده‌سازی است"
+      />
+    );
   }
 
   return (
