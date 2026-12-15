@@ -145,6 +145,31 @@ export const ProductEditForm: React.FC = () => {
     }
   };
 
+  // شناسهٔ محصول در آدرس هست ولی در فهرست نیست (حذف‌شده یا فهرست کهنه).
+  // به‌جای نمایش فرم «محصول جدید» که منجر به ساخت تکراری می‌شد، پیام می‌دهیم.
+  const productNotFound = Boolean(selectedProductId) && !existingProduct && products.length > 0;
+
+  if (productNotFound) {
+    return (
+      <div className="flex flex-col items-center justify-center gap-4 bg-white p-10 rounded-2xl border border-[#EADBCE] shadow-xs text-center">
+        <span className="material-symbols-outlined text-5xl text-[#BD8655]">search_off</span>
+        <h1 className="text-2xl font-bold text-[#002252]">این محصول پیدا نشد</h1>
+        <p className="text-sm text-[#6E6B67] leading-relaxed">
+          احتمالاً این قلم منو حذف شده است یا فهرست منو در این صفحه قدیمی است.
+          به فهرست اقلام برگردید و دوباره تلاش کنید.
+        </p>
+        <button
+          type="button"
+          onClick={() => setAdminView('menu_management')}
+          className="px-5 py-2.5 rounded-xl bg-[#002252] hover:bg-[#00377B] text-white font-bold text-base shadow-md transition-all flex items-center gap-1.5 cursor-pointer"
+        >
+          <span className="material-symbols-outlined text-lg">arrow_forward</span>
+          <span>بازگشت به فهرست اقلام</span>
+        </button>
+      </div>
+    );
+  }
+
   return (
     <div className="flex flex-col w-full pb-16 select-none">
       {/* Top Command Bar / Actions */}
