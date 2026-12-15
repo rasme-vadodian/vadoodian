@@ -5,8 +5,7 @@ import { Order } from '../../types';
 export const OrdersList: React.FC = () => {
   const {
     orders,
-    setAdminView,
-    setSelectedOrderId,
+    openOrder,
     setQuickInvoiceOrder,
     quickInvoiceOrder,
     showToast,
@@ -249,10 +248,7 @@ export const OrdersList: React.FC = () => {
                           </button>
                           <button
                             type="button"
-                            onClick={() => {
-                              setSelectedOrderId(order.id);
-                              setAdminView('order_detail');
-                            }}
+                            onClick={() => openOrder(order.id)}
                             className="p-1.5 rounded-lg text-[#6E6B67] hover:text-[#002252] hover:bg-[#FAF2EC] transition-colors cursor-pointer"
                             title="سند کامل سفارش"
                           >

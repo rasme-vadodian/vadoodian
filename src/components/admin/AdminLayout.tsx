@@ -9,6 +9,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
   const {
     adminView,
     setAdminView,
+    openProduct,
     calls,
     toPersianDigits,
     adminSession,
@@ -192,7 +193,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
 
             <button
               type="button"
-              onClick={() => setAdminView('product_edit')}
+              onClick={() => openProduct('')}
               className="hidden lg:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#F4ECE6] hover:bg-[#EADBCE] text-[#002252] text-base font-bold transition-colors cursor-pointer"
             >
               <span className="material-symbols-outlined text-lg text-[#BD8655]">add_circle</span>

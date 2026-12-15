@@ -1,5 +1,6 @@
 import React from 'react';
 import { useApp } from '../../context/AppContext';
+import { productImageUrl } from '../../shared/image';
 
 export const CustomerItemDetail: React.FC = () => {
   const {
@@ -50,7 +51,7 @@ export const CustomerItemDetail: React.FC = () => {
       <div className="relative w-full overflow-hidden bg-[#FAF2EC] rounded-b-[2.5rem] shadow-sm">
         <div className="relative w-full h-80 overflow-hidden">
           <img
-            src={product.image}
+            src={productImageUrl(product.image)}
             alt={product.name}
             className="w-full h-full object-cover"
           />

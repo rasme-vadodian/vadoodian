@@ -8,8 +8,7 @@ export const LiveTablesMonitoring: React.FC = () => {
     calls,
     tables,
     callWaiter,
-    setAdminView,
-    setSelectedOrderId,
+    openOrder,
     setQuickInvoiceOrder,
     toPersianDigits,
     formatPrice
@@ -274,10 +273,7 @@ export const LiveTablesMonitoring: React.FC = () => {
 
                     <button
                       type="button"
-                      onClick={() => {
-                        setSelectedOrderId(order.id);
-                        setAdminView('order_detail');
-                      }}
+                      onClick={() => openOrder(order.id)}
                       className="p-2 text-[#835428] hover:bg-[#FFDCC1]/50 rounded-xl transition-colors cursor-pointer"
                       title="مشاهده فاکتور کامل"
                     >
@@ -355,10 +351,7 @@ export const LiveTablesMonitoring: React.FC = () => {
 
                     <button
                       type="button"
-                      onClick={() => {
-                        setSelectedOrderId(order.id);
-                        setAdminView('order_detail');
-                      }}
+                      onClick={() => openOrder(order.id)}
                       className="py-2 px-4 rounded-xl bg-[#002252] hover:bg-[#00377B] text-white text-base font-bold flex items-center gap-1.5 transition-all shadow-sm cursor-pointer"
                     >
                       <span className="material-symbols-outlined text-lg">open_in_new</span>

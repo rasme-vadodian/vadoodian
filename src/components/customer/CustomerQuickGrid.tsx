@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { MenuItem } from '../../types';
+import { productImageUrl } from '../../shared/image';
 
 export const CustomerQuickGrid: React.FC = () => {
   const {
@@ -192,7 +193,7 @@ export const CustomerQuickGrid: React.FC = () => {
               >
                 <div className="relative w-14 h-14 rounded-xl overflow-hidden bg-[#FAF2EC] shrink-0 border border-[#EADBCE] shadow-xs">
                   <img
-                    src={product.image}
+                    src={productImageUrl(product.image)}
                     alt={product.name}
                     className="w-full h-full object-cover"
                   />
@@ -277,7 +278,7 @@ export const CustomerQuickGrid: React.FC = () => {
           >
             <div className="relative aspect-video w-full overflow-hidden bg-[#FAF2EC]">
               <img
-                src={quickDetailItem.image}
+                src={productImageUrl(quickDetailItem.image)}
                 alt={quickDetailItem.name}
                 className="w-full h-full object-cover"
               />

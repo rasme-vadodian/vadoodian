@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { Category, CategoryId, MenuItem } from '../../types';
+import { productImageUrl } from '../../shared/image';
 
 export const MenuManagement: React.FC = () => {
   const {
@@ -9,8 +10,7 @@ export const MenuManagement: React.FC = () => {
     tables,
     toggleProductAvailability,
     deleteProduct,
-    setSelectedProductId,
-    setAdminView,
+    openProduct,
     addCategory,
     deleteCategory,
     addTable,
@@ -110,10 +110,7 @@ export const MenuManagement: React.FC = () => {
 
           <button
             type="button"
-            onClick={() => {
-              setSelectedProductId('');
-              setAdminView('product_edit');
-            }}
+            onClick={() => openProduct('')}
             className="flex items-center gap-1.5 px-5 py-2 bg-[#002252] text-white hover:bg-[#00377B] font-bold text-base rounded-xl transition-all shadow-md cursor-pointer"
           >
             <span className="material-symbols-outlined text-xl">add</span>
@@ -253,7 +250,7 @@ export const MenuManagement: React.FC = () => {
                     >
                       <td className="py-3 px-4 text-center">
                         <img
-                          src={product.image}
+                          src={productImageUrl(product.image)}
                           alt={product.name}
                           className={`w-12 h-12 rounded-xl object-cover mx-auto shadow-xs border border-[#EADBCE] transition-all ${
                             !product.isAvailable ? 'grayscale opacity-60' : ''
@@ -309,10 +306,7 @@ export const MenuManagement: React.FC = () => {
                         <div className="flex items-center justify-center gap-1.5">
                           <button
                             type="button"
-                            onClick={() => {
-                              setSelectedProductId(product.id);
-                              setAdminView('product_edit');
-                            }}
+                            onClick={() => openProduct(product.id)}
                             className="w-8 h-8 rounded-lg flex items-center justify-center text-[#6E6B67] hover:bg-[#FAF2EC] hover:text-[#002252] transition-all cursor-pointer"
                             title="ویرایش محصول"
                           >

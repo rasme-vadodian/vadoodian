@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useApp } from '../../context/AppContext';
 import { MenuItem } from '../../types';
 import { uploadSiteImage } from '../../shared/api/uploads';
+import { productImageUrl } from '../../shared/image';
 
 const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 const MAX_IMAGE_BYTES = 3 * 1024 * 1024;
@@ -20,6 +21,9 @@ export const ProductEditForm: React.FC = () => {
   } = useApp();
 
   const existingProduct = products.find((p) => p.id === selectedProductId);
+  // فقط یک‌بار به‌ازای هر محصول فرم را مقداردهی می‌کنیم تا تازه‌سازی دوره‌ای
+  // منو (پولینگ/برادکست) تغییرات ذخیره‌نشده مثل تصویر آپلودشده را پاک نکند.
+  const initializedForRef = useRef<string | null>(null);
 
   const [name, setName] = useState('');
   const [code, setCode] = useState('');
@@ -36,6 +40,14 @@ export const ProductEditForm: React.FC = () => {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
+    const target = selectedProductId ? `id:${selectedProductId}` : 'new';
+
+    // اگر شناسه محصول انتخاب شده ولی هنوز در فهرست نیست، صبر می‌کنیم تا
+    // از سرور بیاید؛ وگرنه فرم محصول موجود با پیش‌فرض «محصول جدید» پر می‌شد.
+    if (selectedProductId && !existingProduct) return;
+    if (initializedForRef.current === target) return;
+    initializedForRef.current = target;
+
     if (existingProduct) {
       setName(existingProduct.name);
       setCode(existingProduct.code);
@@ -60,7 +72,7 @@ export const ProductEditForm: React.FC = () => {
       setIsFeatured(true);
       setShowInQR(true);
     }
-  }, [existingProduct]);
+  }, [existingProduct, selectedProductId]);
 
   const handleImageFile = async (file?: File) => {
     if (!file) return;
@@ -95,6 +107,12 @@ export const ProductEditForm: React.FC = () => {
     e.preventDefault();
     if (uploading) {
       showToast('صبر کنید', 'آپلود تصویر هنوز کامل نشده است.');
+      return;
+    }
+    // محافظ: اگر ویرایش یک محصول موجود انتخاب شده ولی داده‌اش هنوز نرسیده،
+    // هرگز نباید به‌جای ویرایش، محصول تکراری جدید بسازیم.
+    if (selectedProductId && !existingProduct) {
+      showToast('در حال بارگذاری', 'اطلاعات این محصول هنوز از سرور دریافت نشده است؛ چند لحظه صبر کنید و دوباره ذخیره کنید.');
       return;
     }
     setIsSaving(true);
@@ -348,7 +366,7 @@ export const ProductEditForm: React.FC = () => {
             {/* Preview Image */}
             <div className="relative w-full aspect-square rounded-2xl overflow-hidden bg-[#FAF2EC] border border-[#EADBCE] shadow-inner group">
               <img
-                src={image}
+                src={productImageUrl(image)}
                 alt={name}
                 className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
               />

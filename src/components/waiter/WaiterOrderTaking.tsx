@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { OrderItem } from '../../types';
 import { OrderConfirmModal } from './OrderConfirmModal';
+import { productImageUrl } from '../../shared/image';
 
 export const WaiterOrderTaking: React.FC = () => {
   const {
@@ -169,7 +170,7 @@ export const WaiterOrderTaking: React.FC = () => {
                 <div className="flex items-start gap-3">
                   <div className="relative w-20 h-20 rounded-xl overflow-hidden bg-[#FAF2EC] border border-[#EADBCE] shrink-0">
                     <img
-                      src={product.image}
+                      src={productImageUrl(product.image)}
                       alt={product.name}
                       className="w-full h-full object-cover"
                     />

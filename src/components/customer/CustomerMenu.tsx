@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { MenuItem } from '../../types';
 import { toTelHref } from '../../shared/phone';
+import { productImageUrl } from '../../shared/image';
 
 export const CustomerMenu: React.FC = () => {
   const {
@@ -59,7 +60,7 @@ export const CustomerMenu: React.FC = () => {
         className="menu-item bg-white rounded-2xl p-3 border border-[#BD8655]/25 shadow-xs flex items-center gap-3.5 hover:border-[#002252] transition-all cursor-pointer active:scale-98"
       >
         <img
-          src={item.image}
+          src={productImageUrl(item.image)}
           alt={item.name}
           className={`w-24 h-24 rounded-xl object-cover shrink-0 border border-[#BD8655]/20 ${
             !item.isAvailable ? 'grayscale opacity-60' : ''
@@ -219,49 +220,55 @@ export const CustomerMenu: React.FC = () => {
         </section>
 
         {/* Featured Museum Specialties Carousel (Image 26) */}
-        <section className="mb-2">
-          <div className="flex items-center justify-between mb-3 px-1">
-            <div className="flex items-center gap-2">
-              <div className="w-2.5 h-2.5 rounded-full bg-[#BD8655]"></div>
-              <h3 className="text-xl font-bold text-[#002252]">امضای ودودیان</h3>
-            </div>
-            <div className="flex items-center gap-1 text-[#6E6B67] text-xs bg-[#FAF2EC] px-2.5 py-0.5 rounded-full border border-[#EADBCE]">
-              <span className="material-symbols-outlined text-sm text-[#BD8655]">arrow_back</span>
-              <span>اسکرول افقی</span>
-            </div>
-          </div>
-
-          <div className="flex flex-row overflow-x-auto scrollbar-none snap-x gap-3 pb-2 no-scrollbar">
-            {specialties.map((spec) => (
-              <div
-                key={spec.id}
-                onClick={() => handleOpenItem(spec.id)}
-                className="bg-white rounded-2xl overflow-hidden shadow-xs border border-[#BD8655]/25 flex flex-col w-[210px] shrink-0 snap-start cursor-pointer hover:border-[#002252] transition-all"
-              >
-                <div className="relative h-28 w-full overflow-hidden bg-[#FAF2EC]">
-                  <img src={spec.image} alt={spec.name} className="w-full h-full object-cover" />
-                  <span className="absolute top-2 right-2 px-2 py-0.5 rounded-full bg-[#BD8655] text-white text-[11px] font-bold">
-                    ویژه موزه
-                  </span>
-                </div>
-                <div className="p-3 flex flex-col flex-1 justify-between gap-1.5">
-                  <div>
-                    <h4 className="text-lg font-bold text-[#002252] leading-tight truncate">
-                      {spec.name}
-                    </h4>
-                    <p className="text-xs text-[#6E6B67] line-clamp-2 leading-snug mt-1">
-                      {spec.ingredients}
-                    </p>
-                  </div>
-                  <div className="flex items-baseline justify-between pt-2 border-t border-[#EADBCE]/50">
-                    <span className="text-xl font-bold text-[#002252] font-mono">{formatPrice(spec.price)}</span>
-                    <span className="text-xs text-[#835428] font-bold">تومان</span>
-                  </div>
-                </div>
+        {specialties.length > 0 && (
+          <section className="mb-2">
+            <div className="flex items-center justify-between mb-3 px-1">
+              <div className="flex items-center gap-2">
+                <div className="w-2.5 h-2.5 rounded-full bg-[#BD8655]"></div>
+                <h3 className="text-xl font-bold text-[#002252]">امضای ودودیان</h3>
               </div>
-            ))}
-          </div>
-        </section>
+              <div className="flex items-center gap-1 text-[#6E6B67] text-xs bg-[#FAF2EC] px-2.5 py-0.5 rounded-full border border-[#EADBCE]">
+                <span className="material-symbols-outlined text-sm text-[#BD8655]">arrow_back</span>
+                <span>اسکرول افقی</span>
+              </div>
+            </div>
+
+            <div className="flex flex-row overflow-x-auto scrollbar-none snap-x gap-3 pb-2 no-scrollbar">
+              {specialties.map((spec) => (
+                <div
+                  key={spec.id}
+                  onClick={() => handleOpenItem(spec.id)}
+                  className="bg-white rounded-2xl overflow-hidden shadow-xs border border-[#BD8655]/25 flex flex-col w-[210px] shrink-0 snap-start cursor-pointer hover:border-[#002252] transition-all"
+                >
+                  <div className="relative h-28 w-full overflow-hidden bg-[#FAF2EC]">
+                    <img
+                      src={productImageUrl(spec.image)}
+                      alt={spec.name}
+                      className="w-full h-full object-cover"
+                    />
+                    <span className="absolute top-2 right-2 px-2 py-0.5 rounded-full bg-[#BD8655] text-white text-[11px] font-bold">
+                      ویژه موزه
+                    </span>
+                  </div>
+                  <div className="p-3 flex flex-col flex-1 justify-between gap-1.5">
+                    <div>
+                      <h4 className="text-lg font-bold text-[#002252] leading-tight truncate">
+                        {spec.name}
+                      </h4>
+                      <p className="text-xs text-[#6E6B67] line-clamp-2 leading-snug mt-1">
+                        {spec.ingredients}
+                      </p>
+                    </div>
+                    <div className="flex items-baseline justify-between pt-2 border-t border-[#EADBCE]/50">
+                      <span className="text-xl font-bold text-[#002252] font-mono">{formatPrice(spec.price)}</span>
+                      <span className="text-xs text-[#835428] font-bold">تومان</span>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
 
         {/* Categories Catalog */}
         {activeCategories.map((cat, index) => {
