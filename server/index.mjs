@@ -2,10 +2,16 @@ import 'dotenv/config';
 import express from 'express';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { randomBytes } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import pg from 'pg';
-import { isStorageConfigured, putObject } from './s3.mjs';
+import {
+  deleteObject,
+  isStorageConfigured,
+  listObjects,
+  publicUrlForKey,
+  putObject,
+} from './s3.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const projectRoot = path.resolve(__dirname, '..');
@@ -25,6 +31,102 @@ app.use((req, res, next) => {
 app.get('/api/healthz', (_req, res) => {
   res.json({ ok: true, storage: isStorageConfigured() });
 });
+
+// ---------- احراز هویت ادمین برای APIهای داخلی ----------
+const SUPABASE_AUTH_URL = (
+  process.env.SUPABASE_URL ||
+  process.env.VITE_SUPABASE_URL ||
+  ''
+).trim().replace(/\/+$/, '');
+const SUPABASE_ANON_KEY = (
+  process.env.SUPABASE_ANON_KEY ||
+  process.env.VITE_SUPABASE_ANON_KEY ||
+  ''
+).trim();
+
+/**
+ * توکن Supabase را اعتبارسنجی می‌کند و مطمئن می‌شود کاربر یک ادمین فعال است.
+ * خروجی: { ok, status, message } یا { ok: true, staffId, userId }
+ */
+async function verifyAdminRequest(req) {
+  const header = String(req.headers.authorization || '');
+  const match = /^Bearer\s+(.+)$/i.exec(header);
+  if (!match) {
+    return {
+      ok: false,
+      status: 401,
+      message: 'برای این عملیات باید با حساب مدیر وارد شوید.',
+    };
+  }
+
+  if (!SUPABASE_AUTH_URL || !SUPABASE_ANON_KEY) {
+    return {
+      ok: false,
+      status: 503,
+      message:
+        'تنظیمات احراز هویت سرور کامل نیست. SUPABASE_URL و SUPABASE_ANON_KEY را روی سرور تنظیم کنید.',
+    };
+  }
+
+  const token = match[1].trim();
+  const authResponse = await fetch(`${SUPABASE_AUTH_URL}/auth/v1/user`, {
+    headers: {
+      apikey: SUPABASE_ANON_KEY,
+      Authorization: `Bearer ${token}`,
+    },
+  });
+
+  if (!authResponse.ok) {
+    return {
+      ok: false,
+      status: 401,
+      message: 'نشست مدیریت معتبر نیست یا منقضی شده است.',
+    };
+  }
+
+  const user = await authResponse.json().catch(() => null);
+  if (!user?.id) {
+    return { ok: false, status: 401, message: 'نشست مدیریت معتبر نیست.' };
+  }
+
+  const { rows } = await getPool().query(
+    `select id
+       from public.staff
+      where auth_user_id = $1
+        and role = 'admin'
+        and is_active = true
+      limit 1`,
+    [user.id]
+  );
+
+  if (!rows.length) {
+    return {
+      ok: false,
+      status: 403,
+      message: 'این حساب دسترسی مدیر فعال ندارد.',
+    };
+  }
+
+  return { ok: true, staffId: rows[0].id, userId: user.id };
+}
+
+async function requireAdmin(req, res, next) {
+  try {
+    const result = await verifyAdminRequest(req);
+    if (!result.ok) {
+      res.status(result.status).json({ ok: false, message: result.message });
+      return;
+    }
+    req.admin = result;
+    next();
+  } catch (error) {
+    console.error('[admin auth]', error);
+    res.status(500).json({
+      ok: false,
+      message: 'بررسی دسترسی مدیر ناموفق بود.',
+    });
+  }
+}
 
 // ---------- آپلود تصویر ----------
 const ALLOWED_UPLOAD_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
@@ -50,8 +152,10 @@ function detectImageType(buffer) {
 
 app.post(
   '/api/uploads',
+  requireAdmin,
   express.raw({ type: () => true, limit: MAX_UPLOAD_BYTES }),
   async (req, res) => {
+    let uploadedKey = null;
     try {
       const declaredType = String(req.headers['content-type'] || '')
         .split(';')[0]
@@ -98,13 +202,56 @@ app.post(
         return;
       }
 
-      // TODO: احراز هویت ادمین برای آپلود (فعلاً بدون توکن، طبق تصمیم فعلی).
+      let originalName = '';
+      const rawName = req.headers['x-file-name'];
+      if (typeof rawName === 'string' && rawName.trim()) {
+        try {
+          originalName = decodeURIComponent(rawName);
+        } catch {
+          originalName = rawName;
+        }
+      }
+      originalName = originalName.trim().slice(0, 200);
+
       const month = new Date().toISOString().slice(0, 7).replace('-', '');
       const key = `site/${month}/${randomBytes(16).toString('hex')}.${detected.ext}`;
-      const url = await putObject(body, key, detected.contentType.trim());
+      const contentType = detected.contentType;
+      const url = await putObject(body, key, contentType);
+      uploadedKey = key;
 
-      res.status(201).json({ ok: true, url, key });
+      const digest = createHash('sha256').update(body).digest('hex');
+      const { rows } = await getPool().query(
+        `insert into public.media_assets
+           (object_key, public_url, size_bytes, mime_type, original_name, sha256, uploaded_by)
+         values ($1, $2, $3, $4, $5, $6, $7)
+         returning id, created_at`,
+        [
+          key,
+          url,
+          body.length,
+          contentType,
+          originalName || null,
+          digest,
+          req.admin?.staffId || null,
+        ]
+      );
+
+      res.status(201).json({
+        ok: true,
+        url,
+        key,
+        asset: {
+          id: rows[0].id,
+          createdAt: rows[0].created_at,
+          sizeBytes: body.length,
+        },
+      });
     } catch (error) {
+      if (uploadedKey) {
+        await deleteObject(uploadedKey).catch((cleanupError) =>
+          console.warn('[uploads cleanup]', cleanupError?.message || cleanupError)
+        );
+      }
       console.error('[uploads]', error);
       res.status(500).json({
         ok: false,
@@ -114,6 +261,222 @@ app.post(
     }
   }
 );
+
+// ---------- کتابخانهٔ رسانه ----------
+const UUID_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function mapMediaRow(row) {
+  return {
+    id: row.id,
+    key: row.object_key,
+    url: row.public_url,
+    sizeBytes: Number(row.size_bytes) || 0,
+    mimeType: row.mime_type,
+    originalName: row.original_name || '',
+    createdAt: row.created_at,
+    products: Array.isArray(row.products) ? row.products : [],
+    usedInHero: Boolean(row.used_in_hero),
+  };
+}
+
+app.get('/api/media', requireAdmin, async (_req, res) => {
+  try {
+    const { rows } = await getPool().query(`
+      select
+        m.id,
+        m.object_key,
+        m.public_url,
+        m.size_bytes,
+        m.mime_type,
+        m.original_name,
+        m.created_at,
+        coalesce(
+          (select array_agg(mi.name order by mi.name)
+             from public.menu_items mi
+            where mi.image_url = m.public_url),
+          '{}'
+        ) as products,
+        exists(
+          select 1 from public.site_settings ss
+           where ss.hero_image_url = m.public_url
+        ) as used_in_hero
+      from public.media_assets m
+      order by m.created_at desc
+    `);
+
+    const items = rows.map(mapMediaRow);
+    const totalBytes = items.reduce((sum, item) => sum + item.sizeBytes, 0);
+    const unused = items.filter(
+      (item) => item.products.length === 0 && !item.usedInHero
+    );
+
+    res.json({
+      ok: true,
+      items,
+      summary: {
+        count: items.length,
+        totalBytes,
+        unusedCount: unused.length,
+        unusedBytes: unused.reduce((sum, item) => sum + item.sizeBytes, 0),
+      },
+    });
+  } catch (error) {
+    console.error('[media list]', error);
+    res.status(500).json({
+      ok: false,
+      message: 'دریافت فهرست رسانه‌ها ناموفق بود.',
+    });
+  }
+});
+
+const MEDIA_EXTENSION_MIME = {
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  png: 'image/png',
+  webp: 'image/webp',
+};
+
+app.post('/api/media/sync', requireAdmin, async (_req, res) => {
+  try {
+    if (!isStorageConfigured()) {
+      res.status(503).json({
+        ok: false,
+        message:
+          'آبجکت‌استورج هنوز تنظیم نشده است. کلیدهای S3 را در محیط سرور قرار دهید.',
+      });
+      return;
+    }
+
+    const objects = await listObjects('site/');
+    const { rows: existingRows } = await getPool().query(
+      'select object_key from public.media_assets'
+    );
+    const existingKeys = new Set(existingRows.map((row) => row.object_key));
+
+    const pending = [];
+    let skipped = 0;
+
+    for (const object of objects) {
+      if (!object.key || object.key.endsWith('/')) {
+        skipped += 1;
+        continue;
+      }
+      if (existingKeys.has(object.key)) continue;
+
+      const ext = object.key.split('.').pop()?.toLowerCase() || '';
+      const mimeType = MEDIA_EXTENSION_MIME[ext];
+      if (!mimeType) {
+        skipped += 1;
+        continue;
+      }
+
+      pending.push({
+        key: object.key,
+        url: publicUrlForKey(object.key),
+        size: object.size,
+        mime: mimeType,
+        createdAt: object.lastModified || new Date().toISOString(),
+      });
+    }
+
+    let added = 0;
+    const CHUNK_SIZE = 50;
+    for (let i = 0; i < pending.length; i += CHUNK_SIZE) {
+      const chunk = pending.slice(i, i + CHUNK_SIZE);
+      const placeholders = [];
+      const params = [];
+      chunk.forEach((item, index) => {
+        const base = index * 5;
+        placeholders.push(
+          `($${base + 1}, $${base + 2}, $${base + 3}, $${base + 4}, $${base + 5})`
+        );
+        params.push(item.key, item.url, item.size, item.mime, item.createdAt);
+      });
+
+      const result = await getPool().query(
+        `insert into public.media_assets
+           (object_key, public_url, size_bytes, mime_type, created_at)
+         values ${placeholders.join(', ')}
+         on conflict (object_key) do nothing`,
+        params
+      );
+      added += result.rowCount || 0;
+    }
+
+    res.json({
+      ok: true,
+      scanned: objects.length,
+      added,
+      skipped,
+    });
+  } catch (error) {
+    console.error('[media sync]', error);
+    res.status(500).json({
+      ok: false,
+      message:
+        error instanceof Error
+          ? error.message
+          : 'همگام‌سازی باکت ناموفق بود.',
+    });
+  }
+});
+
+app.delete('/api/media/:id', requireAdmin, async (req, res) => {
+  try {
+    const id = String(req.params.id || '');
+    if (!UUID_PATTERN.test(id)) {
+      res.status(400).json({ ok: false, message: 'شناسهٔ رسانه معتبر نیست.' });
+      return;
+    }
+
+    const { rows } = await getPool().query(
+      `select
+         m.id,
+         m.object_key,
+         m.public_url,
+         (select count(*)::int from public.menu_items mi
+           where mi.image_url = m.public_url) as product_count,
+         exists(
+           select 1 from public.site_settings ss
+            where ss.hero_image_url = m.public_url
+         ) as used_in_hero
+       from public.media_assets m
+       where m.id = $1`,
+      [id]
+    );
+
+    if (!rows.length) {
+      res.status(404).json({ ok: false, message: 'این فایل در کتابخانه پیدا نشد.' });
+      return;
+    }
+
+    const row = rows[0];
+    if (row.product_count > 0 || row.used_in_hero) {
+      const places = [];
+      if (row.product_count > 0) {
+        places.push(`${toPersianDigits(row.product_count)} محصول`);
+      }
+      if (row.used_in_hero) places.push('بنر صفحهٔ اول منو');
+      res.status(409).json({
+        ok: false,
+        message: `این تصویر هنوز در ${places.join(' و ')} استفاده می‌شود؛ اول تصویر آن بخش را تغییر دهید.`,
+      });
+      return;
+    }
+
+    await deleteObject(row.object_key);
+    await getPool().query('delete from public.media_assets where id = $1', [id]);
+
+    res.json({ ok: true });
+  } catch (error) {
+    console.error('[media delete]', error);
+    res.status(500).json({
+      ok: false,
+      message: error instanceof Error ? error.message : 'حذف رسانه ناموفق بود.',
+    });
+  }
+});
 
 // ---------- اعلان_push ----------
 let pushModulePromise = null;

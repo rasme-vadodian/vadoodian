@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useApp } from '../../context/AppContext';
 import { MenuItem } from '../../types';
 import { uploadSiteImage } from '../../shared/api/uploads';
+import { MediaPickerModal } from './MediaPickerModal';
 import { productImageUrl } from '../../shared/image';
 
 const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
@@ -37,6 +38,7 @@ export const ProductEditForm: React.FC = () => {
   const [showInQR, setShowInQR] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [mediaPickerOpen, setMediaPickerOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
@@ -409,17 +411,31 @@ export const ProductEditForm: React.FC = () => {
               className="hidden"
               onChange={(e) => void handleImageFile(e.target.files?.[0])}
             />
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              disabled={uploading}
-              className="w-full py-2.5 rounded-xl bg-[#FAF2EC] hover:bg-[#FFDCC1] text-[#835428] border border-[#EADBCE] font-bold text-base transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
-            >
-              <span className="material-symbols-outlined text-xl">
-                {uploading ? 'progress_activity' : 'upload'}
-              </span>
-              <span>{uploading ? 'در حال آپلود...' : 'انتخاب و آپلود عکس'}</span>
-            </button>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                disabled={uploading}
+                className="w-full py-2.5 px-3 rounded-xl bg-[#FAF2EC] hover:bg-[#FFDCC1] text-[#835428] border border-[#EADBCE] font-bold text-sm transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+              >
+                <span className="material-symbols-outlined text-xl">
+                  {uploading ? 'progress_activity' : 'upload'}
+                </span>
+                <span>{uploading ? 'در حال آپلود...' : 'آپلود عکس جدید'}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setMediaPickerOpen(true)}
+                disabled={uploading}
+                className="w-full py-2.5 px-3 rounded-xl bg-[#FAF2EC] hover:bg-[#FFDCC1] text-[#002252] border border-[#EADBCE] font-bold text-sm transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+              >
+                <span className="material-symbols-outlined text-xl text-[#835428]">
+                  photo_library
+                </span>
+                <span>انتخاب از کتابخانه</span>
+              </button>
+            </div>
 
             {/* Image URL input */}
             <div className="flex flex-col gap-1">
@@ -509,6 +525,16 @@ export const ProductEditForm: React.FC = () => {
           </div>
         </div>
       </form>
+
+      <MediaPickerModal
+        open={mediaPickerOpen}
+        title="انتخاب تصویر محصول از کتابخانه"
+        onClose={() => setMediaPickerOpen(false)}
+        onSelect={(asset) => {
+          setImage(asset.url);
+          showToast('تصویر انتخاب شد', 'تصویر از کتابخانه روی محصول قرار گرفت.');
+        }}
+      />
     </div>
   );
 };

@@ -14,6 +14,7 @@
  *   /admin/menu/:productId
  *   /admin/staff
  *   /admin/site
+ *   /admin/media
  */
 
 export type Route =
@@ -30,7 +31,8 @@ export type Route =
   | { name: 'admin-menu' }
   | { name: 'admin-product'; productId: string }
   | { name: 'admin-staff' }
-  | { name: 'admin-site' };
+  | { name: 'admin-site' }
+  | { name: 'admin-media' };
 
 const clean = (path: string) => {
   const withoutQuery = path.split('?')[0].split('#')[0];
@@ -82,6 +84,7 @@ export function parseRoute(pathname: string): Route {
     }
     if (parts[1] === 'staff') return { name: 'admin-staff' };
     if (parts[1] === 'site') return { name: 'admin-site' };
+    if (parts[1] === 'media') return { name: 'admin-media' };
     return { name: 'admin-live' };
   }
 
@@ -116,6 +119,8 @@ export function routePath(route: Route): string {
       return '/admin/staff';
     case 'admin-site':
       return '/admin/site';
+    case 'admin-media':
+      return '/admin/media';
     default:
       return '/';
   }

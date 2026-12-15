@@ -4,6 +4,7 @@ import type { SiteSettings } from '../../types';
 import { SERVICE_ICON_OPTIONS } from '../../data/siteSettings';
 import { uploadSiteImage } from '../../shared/api/uploads';
 import { toTelHref } from '../../shared/phone';
+import { MediaPickerModal } from './MediaPickerModal';
 
 const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 const MAX_IMAGE_BYTES = 3 * 1024 * 1024;
@@ -18,6 +19,7 @@ export const SiteContentManagement: React.FC = () => {
   const [draft, setDraft] = useState<SiteSettings>(siteSettings);
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [mediaPickerOpen, setMediaPickerOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
@@ -195,7 +197,18 @@ export const SiteContentManagement: React.FC = () => {
                   <span className="material-symbols-outlined text-lg text-[#835428]">
                     add_photo_alternate
                   </span>
-                  <span>{uploading ? 'در حال آپلود...' : 'انتخاب و آپلود عکس'}</span>
+                  <span>{uploading ? 'در حال آپلود...' : 'آپلود عکس جدید'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setMediaPickerOpen(true)}
+                  disabled={uploading}
+                  className="px-4 py-2.5 rounded-xl bg-[#FAF2EC] hover:bg-[#EADBCE] text-[#002252] font-bold text-sm flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
+                >
+                  <span className="material-symbols-outlined text-lg text-[#835428]">
+                    photo_library
+                  </span>
+                  <span>انتخاب از کتابخانه</span>
                 </button>
                 <span className="text-xs text-[#6E6B67]">
                   نام فایل به‌صورت خودکار و تصادفی ساخته می‌شود.
@@ -412,6 +425,16 @@ export const SiteContentManagement: React.FC = () => {
           </div>
         </div>
       </div>
+
+      <MediaPickerModal
+        open={mediaPickerOpen}
+        title="انتخاب تصویر بنر از کتابخانه"
+        onClose={() => setMediaPickerOpen(false)}
+        onSelect={(asset) => {
+          update('heroImage', asset.url);
+          showToast('تصویر انتخاب شد', 'تصویر از کتابخانه روی بنر قرار گرفت.');
+        }}
+      />
     </div>
   );
 };

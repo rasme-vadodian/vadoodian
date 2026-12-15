@@ -84,6 +84,7 @@ export type AdminView =
   | 'product_edit' 
   | 'staff_performance' 
   | 'site_settings'
+  | 'media_library'
   | 'admin_login';
 
 export type WaiterView = 
@@ -564,7 +565,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       case 'admin-menu':
       case 'admin-product':
       case 'admin-staff':
-      case 'admin-site': {
+      case 'admin-site':
+      case 'admin-media': {
         setModeState('admin');
         if (adminAuthLoading) break;
         if (!adminSession) {
@@ -585,6 +587,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         }
         if (route.name === 'admin-staff') setAdminViewRaw('staff_performance');
         if (route.name === 'admin-site') setAdminViewRaw('site_settings');
+        if (route.name === 'admin-media') setAdminViewRaw('media_library');
         break;
       }
 
@@ -677,6 +680,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         break;
       case 'site_settings':
         navigate('/admin/site');
+        break;
+      case 'media_library':
+        navigate('/admin/media');
         break;
       default:
         break;
