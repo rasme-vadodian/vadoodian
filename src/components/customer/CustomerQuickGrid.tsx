@@ -293,12 +293,7 @@ export const CustomerQuickGrid: React.FC = () => {
 
             <div className="p-4 flex flex-col gap-3">
               <div>
-                <div className="flex items-center justify-between">
-                  <h3 className="text-xl font-bold text-[#002252]">{quickDetailItem.name}</h3>
-                  <span className="text-xs px-2 py-0.5 bg-[#FFDCC1] text-[#835428] font-bold rounded">
-                    کد {quickDetailItem.code}
-                  </span>
-                </div>
+                <h3 className="text-xl font-bold text-[#002252]">{quickDetailItem.name}</h3>
                 <p className="text-xs text-[#6E6B67] mt-1 leading-relaxed">
                   {quickDetailItem.ingredients}
                 </p>

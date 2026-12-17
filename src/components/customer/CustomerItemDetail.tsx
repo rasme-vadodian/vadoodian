@@ -111,9 +111,6 @@ export const CustomerItemDetail: React.FC = () => {
               <span className="text-sm text-[#835428] font-bold">تومان</span>
             </div>
 
-            <span className="text-xs px-2.5 py-1 rounded-full bg-[#FAF2EC] text-[#002252] border border-[#EADBCE] font-bold">
-              کد: {product.code}
-            </span>
           </div>
         </div>
 
