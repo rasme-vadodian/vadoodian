@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { Category, CategoryId, MenuItem } from '../../types';
 import { productImageUrl } from '../../shared/image';
+import { downloadTableQrPng, downloadTableQrSvg } from '../../shared/qr';
 
 export const MenuManagement: React.FC = () => {
   const {
@@ -588,7 +589,7 @@ export const MenuManagement: React.FC = () => {
                       </td>
                       <td className="py-2.5 px-3 text-center">
                         {tbl.qrToken ? (
-                          <div className="flex items-center justify-center gap-1">
+                          <div className="flex items-center justify-center gap-1 flex-wrap">
                             <button
                               type="button"
                               onClick={() => {
@@ -604,6 +605,38 @@ export const MenuManagement: React.FC = () => {
                               title={tableQrUrl(tbl.qrToken)}
                             >
                               کپی لینک
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                void downloadTableQrPng(tableQrUrl(tbl.qrToken!), tbl.id)
+                                  .then(() =>
+                                    showToast('دانلود QR', `تصویر QR میز ${tbl.id} با فرمت PNG دانلود شد.`)
+                                  )
+                                  .catch(() =>
+                                    showToast('خطا', `دانلود QR میز ${tbl.id} ناموفق بود.`)
+                                  );
+                              }}
+                              className="px-2 py-1 rounded-lg bg-[#002252] text-white text-xs font-bold hover:bg-[#00377B] cursor-pointer"
+                              title="دانلود QR با فرمت PNG برای چاپ"
+                            >
+                              دانلود PNG
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                void downloadTableQrSvg(tableQrUrl(tbl.qrToken!), tbl.id)
+                                  .then(() =>
+                                    showToast('دانلود QR', `فایل وکتور QR میز ${tbl.id} با فرمت SVG دانلود شد.`)
+                                  )
+                                  .catch(() =>
+                                    showToast('خطا', `دانلود QR میز ${tbl.id} ناموفق بود.`)
+                                  );
+                              }}
+                              className="px-2 py-1 rounded-lg bg-[#835428] text-white text-xs font-bold hover:bg-[#673D12] cursor-pointer"
+                              title="دانلود QR وکتور (SVG) برای طراح گرافیک و ساخت استند"
+                            >
+                              دانلود SVG
                             </button>
                             <a
                               href={`/t/${tbl.qrToken}`}
