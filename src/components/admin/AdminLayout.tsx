@@ -26,7 +26,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
   const adminInitial = adminName.trim().charAt(0) || 'م';
 
   const navItems: { view: AdminView; label: string; icon: string }[] = [
-    { view: 'live_tables', label: 'مدیریت سفارش‌ها و میزها', icon: 'table_restaurant' },
+    { view: 'live_tables', label: 'مدیریت سفارش‌ها', icon: 'table_restaurant' },
     { view: 'orders_list', label: 'فهرست سفارشات', icon: 'receipt_long' },
     { view: 'menu_management', label: 'مدیریت منو و اقلام', icon: 'restaurant_menu' },
     { view: 'site_settings', label: 'مدیریت صفحه اول منو', icon: 'dashboard_customize' },
