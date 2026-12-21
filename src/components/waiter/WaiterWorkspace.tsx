@@ -30,13 +30,6 @@ const statusLabel: Record<string, { label: string; className: string }> = {
   cancelled: { label: 'لغو شده', className: 'bg-red-50 text-red-700 border-red-200' },
 };
 
-const tableStatusMeta: Record<string, { label: string; className: string }> = {
-  available: { label: 'آزاد', className: 'bg-emerald-50 text-emerald-800 border-emerald-200' },
-  occupied: { label: 'مشغول', className: 'bg-[#FAF2EC] text-[#835428] border-[#EADBCE]' },
-  calling_waiter: { label: 'فراخوان', className: 'bg-red-50 text-red-700 border-red-300' },
-  in_preparation: { label: 'در حال آماده‌سازی', className: 'bg-blue-50 text-blue-800 border-blue-200' },
-};
-
 export const WaiterWorkspace: React.FC = () => {
   const {
     activeWaiter,
@@ -374,7 +367,7 @@ export const WaiterWorkspace: React.FC = () => {
               }`}
             >
               <span className="material-symbols-outlined text-2xl">
-                {isAvailable ? 'person_online' : 'person_off'}
+                {isAvailable ? 'person_check' : 'person_off'}
               </span>
             </div>
             <div className="min-w-0">
@@ -576,40 +569,6 @@ export const WaiterWorkspace: React.FC = () => {
               </div>
             ))
           )}
-        </section>
-
-        {/* Tables */}
-        <section className="space-y-2.5">
-          <div className="flex items-center justify-between px-1">
-            <div className="flex items-center gap-2">
-              <span className="material-symbols-outlined text-[#BD8655] text-xl">table_restaurant</span>
-              <h3 className="font-bold text-lg text-[#002252] leading-tight">میزهای سالن</h3>
-            </div>
-            <span className="text-xs text-[#6E6B67]">برای ثبت سفارش لمس کنید</span>
-          </div>
-
-          <div className="grid grid-cols-3 gap-2">
-            {tables.map((table) => {
-              const meta = tableStatusMeta[table.status] || tableStatusMeta.occupied;
-              return (
-                <button
-                  key={table.id}
-                  type="button"
-                  onClick={() => openOrderTaking(table.id)}
-                  className={`rounded-2xl border p-3 flex flex-col items-center gap-1 transition-all active:scale-95 cursor-pointer ${meta.className}`}
-                >
-                  <span className="text-2xl font-bold font-mono leading-none">
-                    {toPersianDigits(table.id)}
-                  </span>
-                  <span className="text-[11px] font-bold">{meta.label}</span>
-                  <span className="text-[10px] opacity-70">{toPersianDigits(table.capacity)} نفره</span>
-                </button>
-              );
-            })}
-            {tables.length === 0 && (
-              <p className="col-span-3 text-center text-sm text-[#6E6B67] py-4">میز فعالی ثبت نشده است.</p>
-            )}
-          </div>
         </section>
 
         {/* Active Orders */}
