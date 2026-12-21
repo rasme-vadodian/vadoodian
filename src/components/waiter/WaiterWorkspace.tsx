@@ -249,7 +249,6 @@ export const WaiterWorkspace: React.FC = () => {
             </div>
             <div>
               <h1 className="text-xl font-bold leading-none tracking-tight">کافه و موزه ودودیان</h1>
-              <span className="text-xs text-[#FFDCC1] font-mono">سیستم مهمانداری تالار</span>
             </div>
           </div>
 
