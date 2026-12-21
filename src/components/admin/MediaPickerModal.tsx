@@ -252,7 +252,7 @@ export const MediaPickerModal: React.FC<MediaPickerModalProps> = ({
                       {used && (
                         <span className="text-[10px] text-emerald-700 font-bold truncate">
                           {asset.usedInHero
-                            ? 'در بنر صفحهٔ اول'
+                            ? 'در اسلایدر صفحهٔ اول'
                             : asset.products.length > 0
                             ? `در ${toPersianDigits(asset.products.length)} محصول`
                             : ''}

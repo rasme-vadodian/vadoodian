@@ -874,9 +874,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const saveSiteSettings = async (settings: SiteSettings): Promise<boolean> => {
-    setSiteSettings(settings);
+    const normalized: SiteSettings = {
+      ...settings,
+      heroTitle: settings.heroSlides[0]?.title.trim() || settings.heroTitle.trim(),
+      heroSubtitle:
+        settings.heroSlides[0]?.subtitle.trim() ?? settings.heroSubtitle.trim(),
+      heroImage: settings.heroSlides[0]?.image.trim() || settings.heroImage.trim(),
+    };
+    setSiteSettings(normalized);
     try {
-      await updateSiteSettings(settings);
+      await updateSiteSettings(normalized);
       showToast('ذخیره شد', 'محتوای صفحهٔ اول منو با موفقیت به‌روزرسانی شد.');
       return true;
     } catch (error) {

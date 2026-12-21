@@ -3,6 +3,8 @@ import { useApp } from '../../context/AppContext';
 import { MenuItem } from '../../types';
 import { toTelHref } from '../../shared/phone';
 import { productImageUrl } from '../../shared/image';
+import { resolveHeroSlides } from '../../data/siteSettings';
+import { HeroCarousel } from '../common/HeroCarousel';
 
 export const CustomerMenu: React.FC = () => {
   const {
@@ -143,23 +145,12 @@ export const CustomerMenu: React.FC = () => {
 
       {/* Main Content */}
       <main className="px-4 pt-4 flex flex-col gap-5">
-        {/* Story Hero Banner (Image 26) */}
-        <section className="relative overflow-hidden rounded-2xl bg-[#002252] text-white shadow-md min-h-[160px] flex flex-col justify-end p-4 border border-[#BD8655]/40">
-          <img
-            src={siteSettings.heroImage}
-            alt={siteSettings.heroTitle}
-            className="absolute inset-0 w-full h-full object-cover opacity-60"
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#002252] via-[#002252]/60 to-transparent"></div>
-          <div className="relative z-10 flex flex-col gap-1">
-            <h2 className="text-2xl font-bold text-white drop-shadow-sm">
-              {siteSettings.heroTitle}
-            </h2>
-            <p className="text-sm text-[#FFDCC1] drop-shadow-xs">
-              {siteSettings.heroSubtitle}
-            </p>
-          </div>
-        </section>
+        {/* Story Hero Banner Carousel (Image 26) */}
+        <HeroCarousel
+          slides={resolveHeroSlides(siteSettings)}
+          intervalSeconds={siteSettings.heroIntervalSeconds}
+          autoplay={siteSettings.heroAutoplay}
+        />
 
         {/* 3. Search Bar (Image 24) */}
         <section className="relative">

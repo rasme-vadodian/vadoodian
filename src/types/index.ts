@@ -158,11 +158,22 @@ export interface CustomerSession {
   tableName: string;
 }
 
+/** یک اسلاید از بنر چرخان صفحهٔ اول منو. */
+export interface HeroSlide {
+  id: string;
+  image: string;
+  title: string;
+  subtitle: string;
+}
+
 /** محتوای قابل ویرایش صفحهٔ اول منوی مشتری. */
 export interface SiteSettings {
   heroTitle: string;
   heroSubtitle: string;
   heroImage: string;
+  heroSlides: HeroSlide[];
+  heroAutoplay: boolean;
+  heroIntervalSeconds: number;
   serviceTitle: string;
   serviceDescription: string;
   servicePhoneLabel: string;

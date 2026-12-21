@@ -94,7 +94,7 @@ export const MediaLibrary: React.FC = () => {
     if (isUsed(asset)) {
       showToast(
         'در حال استفاده',
-        'این تصویر هنوز در محصول یا بنر صفحهٔ اول استفاده می‌شود.'
+        'این تصویر هنوز در محصول یا اسلایدر صفحهٔ اول استفاده می‌شود.'
       );
       return;
     }
@@ -425,7 +425,7 @@ export const MediaLibrary: React.FC = () => {
                   <div className="flex flex-wrap gap-1.5 min-h-[24px]">
                     {asset.usedInHero && (
                       <span className="px-2 py-0.5 rounded-md text-[11px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
-                        بنر صفحهٔ اول
+                        اسلایدر صفحهٔ اول
                       </span>
                     )}
                     {asset.products.slice(0, 2).map((name) => (

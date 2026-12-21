@@ -306,6 +306,9 @@ app.get('/api/media', requireAdmin, async (_req, res) => {
         exists(
           select 1 from public.site_settings ss
            where ss.hero_image_url = m.public_url
+        ) or exists(
+          select 1 from public.hero_slides hs
+           where hs.image_url = m.public_url
         ) as used_in_hero
       from public.media_assets m
       order by m.created_at desc
@@ -446,6 +449,9 @@ app.delete('/api/media/:id', requireAdmin, async (req, res) => {
          exists(
            select 1 from public.site_settings ss
             where ss.hero_image_url = m.public_url
+         ) or exists(
+           select 1 from public.hero_slides hs
+            where hs.image_url = m.public_url
          ) as used_in_hero
        from public.media_assets m
        where m.id = $1`,
@@ -463,7 +469,7 @@ app.delete('/api/media/:id', requireAdmin, async (req, res) => {
       if (row.product_count > 0) {
         places.push(`${toPersianDigits(row.product_count)} محصول`);
       }
-      if (row.used_in_hero) places.push('بنر صفحهٔ اول منو');
+      if (row.used_in_hero) places.push('اسلایدر صفحهٔ اول منو');
       res.status(409).json({
         ok: false,
         message: `این تصویر هنوز در ${places.join(' و ')} استفاده می‌شود؛ اول تصویر آن بخش را تغییر دهید.`,
