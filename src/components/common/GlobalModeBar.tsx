@@ -110,7 +110,6 @@ export const GlobalModeBar: React.FC = () => {
             <option value="waiter:waiter_login">ورود مهمانداران با کد کاربری</option>
           </optgroup>
           <optgroup label="صفحات مشتری (سر میز)">
-            <option value="customer:customer_quick_grid">منوی سریع و شبکه‌ای (سفارش فوری سر میز)</option>
             <option value="customer:customer_menu">منوی کلاسیک و روایتی (کاتالوگ و رزرو)</option>
             <option value="customer:customer_item_detail">نمای تک‌محصول (قهوه دمی زعفرانی)</option>
           </optgroup>

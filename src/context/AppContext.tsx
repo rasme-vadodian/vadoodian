@@ -98,7 +98,6 @@ export type WaiterView =
 
 export type CustomerView = 
   | 'customer_menu' 
-  | 'customer_quick_grid'
   | 'customer_item_detail';
 
 interface AppContextType {

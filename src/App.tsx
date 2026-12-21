@@ -24,7 +24,6 @@ import { WaiterProfileModal } from './components/waiter/WaiterProfileModal';
 
 // Customer Views
 import { CustomerMenu } from './components/customer/CustomerMenu';
-import { CustomerQuickGrid } from './components/customer/CustomerQuickGrid';
 import { CustomerItemDetail } from './components/customer/CustomerItemDetail';
 import { MenuPreview } from './components/customer/MenuPreview';
 
@@ -86,7 +85,6 @@ const CustomerGate: React.FC = () => {
   return (
     <>
       {customerView === 'customer_menu' && <CustomerMenu />}
-      {customerView === 'customer_quick_grid' && <CustomerQuickGrid />}
       {customerView === 'customer_item_detail' && <CustomerItemDetail />}
     </>
   );

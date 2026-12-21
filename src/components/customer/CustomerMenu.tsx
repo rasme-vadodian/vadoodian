@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { MenuItem } from '../../types';
 import { toTelHref } from '../../shared/phone';
@@ -23,11 +23,59 @@ export const CustomerMenu: React.FC = () => {
   } = useApp();
 
   const [searchQuery, setSearchQuery] = useState('');
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [stickyCategories, setStickyCategories] = useState(false);
+  const [headerHeight, setHeaderHeight] = useState(56);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  const headerRef = useRef<HTMLElement>(null);
+  const categoriesRef = useRef<HTMLElement>(null);
 
   // Specialties
   const specialties = products.filter((p) => p.isFeatured && p.isAvailable);
 
   const activeCategories = categories.filter((cat) => cat.isActive);
+
+  // Track header height so the sticky category bar sits right beneath it (even when search opens).
+  useEffect(() => {
+    const el = headerRef.current;
+    if (!el) return;
+    const update = () => setHeaderHeight(el.offsetHeight);
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    window.addEventListener('resize', update);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener('resize', update);
+    };
+  }, []);
+
+  // Activate the sticky category bar once the category grid scrolls out under the header.
+  useEffect(() => {
+    const onScroll = () => {
+      const el = categoriesRef.current;
+      if (!el) return;
+      const headerBottom = headerRef.current?.offsetHeight ?? 0;
+      setStickyCategories(el.getBoundingClientRect().bottom <= headerBottom + 4);
+    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+    };
+  }, []);
+
+  const scrollToCategorySection = (categoryId: string) => {
+    const el = document.getElementById(`cat-${categoryId}`);
+    if (!el) return;
+    const offset = (headerRef.current?.offsetHeight ?? 0) + 56 + 8;
+    window.scrollTo({
+      top: el.getBoundingClientRect().top + window.scrollY - offset,
+      behavior: 'smooth',
+    });
+  };
 
   const matchesSearch = (item: MenuItem) => {
     const q = searchQuery.trim().toLowerCase();
@@ -102,7 +150,7 @@ export const CustomerMenu: React.FC = () => {
   return (
     <div className="w-full max-w-md mx-auto min-h-screen bg-[#FFF8F4] text-[#1E1B18] pb-32 relative select-none">
       {/* 1. Header (Image 24) */}
-      <header className="sticky top-0 z-40 bg-[#FFF8F4]/90 backdrop-blur-md border-b border-[#BD8655]/25 shadow-xs">
+      <header ref={headerRef} className="sticky top-0 z-40 bg-[#FFF8F4]/90 backdrop-blur-md border-b border-[#BD8655]/25 shadow-xs">
         <div className="px-4 h-14 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="relative shrink-0 w-9 h-9 rounded-full overflow-hidden border border-[#BD8655]/40 shadow-xs bg-white p-0.5">
@@ -120,28 +168,103 @@ export const CustomerMenu: React.FC = () => {
             </div>
           </div>
 
-          {/* Quick View Toggle */}
-          <div className="flex items-center gap-0.5 bg-[#FAF2EC] p-1 rounded-xl border border-[#BD8655]/30 shrink-0">
-            <button
-              type="button"
-              className="w-8 h-8 rounded-lg bg-[#002252] text-white shadow-xs flex items-center justify-center"
-              title="نمای کلاسیک عمارتی"
-              aria-label="نمای کلاسیک"
-            >
-              <span className="material-symbols-outlined text-lg">view_headline</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setCustomerView('customer_quick_grid')}
-              className="w-8 h-8 rounded-lg text-[#6E6B67] hover:text-[#002252] transition-colors cursor-pointer flex items-center justify-center"
-              title="تغییر به منوی سریع شبکه‌ای"
-              aria-label="نمای سریع"
-            >
-              <span className="material-symbols-outlined text-lg text-[#BD8655]">grid_view</span>
-            </button>
-          </div>
+          {/* Search Open Button */}
+          <button
+            type="button"
+            onClick={() => {
+              if (searchOpen) {
+                setSearchOpen(false);
+                setSearchQuery('');
+              } else {
+                setSearchOpen(true);
+                requestAnimationFrame(() => searchInputRef.current?.focus());
+              }
+            }}
+            className="w-9 h-9 rounded-xl bg-[#FAF2EC] border border-[#BD8655]/30 text-[#BD8655] flex items-center justify-center shrink-0 hover:border-[#002252] hover:text-[#002252] transition-colors cursor-pointer"
+            title="جستجو در منو"
+            aria-label="باز کردن جستجو"
+            aria-expanded={searchOpen}
+          >
+            <span className="material-symbols-outlined text-xl">search</span>
+          </button>
         </div>
+
+        {/* Expandable Search Bar */}
+        {searchOpen && (
+          <div className="px-4 pb-3">
+            <div className="relative flex items-center">
+              <span className="material-symbols-outlined absolute right-3.5 text-[#BD8655] pointer-events-none text-2xl">
+                search
+              </span>
+              <input
+                ref={searchInputRef}
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="جستجوی نام نوشیدنی، خوراک، شربت یا شیرینی..."
+                className="w-full bg-[#FAF2EC] text-[#1E1B18] placeholder-[#6E6B67] text-base pr-11 pl-10 py-3 rounded-2xl border border-[#BD8655]/30 focus:border-[#002252] focus:bg-white focus:outline-none transition-all shadow-inner"
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchOpen(false);
+                  setSearchQuery('');
+                }}
+                className="absolute left-3 w-7 h-7 rounded-full bg-[#EADBCE] text-[#002252] flex items-center justify-center cursor-pointer"
+                title="بستن جستجو"
+                aria-label="بستن جستجو"
+              >
+                <span className="material-symbols-outlined text-lg">close</span>
+              </button>
+            </div>
+          </div>
+        )}
       </header>
+
+      {/* Sticky Animated Category Bar (appears once the category grid scrolls away) */}
+      <div
+        className="fixed left-1/2 -translate-x-1/2 w-full max-w-md z-30 px-4 pt-2 pointer-events-none"
+        style={{ top: headerHeight }}
+      >
+        <div
+          aria-hidden={!stickyCategories}
+          className={`origin-top transition-all duration-300 ease-out ${
+            stickyCategories
+              ? 'opacity-100 translate-y-0 scale-100 pointer-events-auto'
+              : 'opacity-0 -translate-y-4 scale-95 pointer-events-none'
+          }`}
+        >
+          <nav
+            aria-label="دسته‌بندی‌های منو"
+            className="bg-[#FFF8F4]/95 backdrop-blur-md border border-[#BD8655]/35 rounded-2xl shadow-lg p-2 flex items-center gap-1.5 overflow-x-auto no-scrollbar"
+          >
+            {activeCategories.map((cat, index) => (
+              <a
+                key={cat.id}
+                href={`#cat-${cat.id}`}
+                tabIndex={stickyCategories ? 0 : -1}
+                onClick={(e) => {
+                  e.preventDefault();
+                  scrollToCategorySection(cat.id);
+                }}
+                style={{ transitionDelay: stickyCategories ? `${index * 40}ms` : '0ms' }}
+                className={`whitespace-nowrap px-3 py-1.5 rounded-xl font-bold text-xs flex items-center gap-1.5 shrink-0 border transition-all duration-300 ease-out ${
+                  stickyCategories
+                    ? 'opacity-100 translate-y-0'
+                    : 'opacity-0 -translate-y-2'
+                } ${
+                  index % 2 === 0
+                    ? 'bg-[#FAF2EC] text-[#002252] border-[#BD8655]/30 hover:border-[#002252]'
+                    : 'bg-[#FAF2EC] text-[#835428] border-[#BD8655]/30 hover:border-[#002252]'
+                }`}
+              >
+                <span className="material-symbols-outlined text-base">{cat.icon}</span>
+                <span>{cat.name}</span>
+              </a>
+            ))}
+          </nav>
+        </div>
+      </div>
 
       {/* Main Content */}
       <main className="px-4 pt-4 flex flex-col gap-5">
@@ -152,24 +275,8 @@ export const CustomerMenu: React.FC = () => {
           autoplay={siteSettings.heroAutoplay}
         />
 
-        {/* 3. Search Bar (Image 24) */}
-        <section className="relative">
-          <div className="relative flex items-center">
-            <span className="material-symbols-outlined absolute right-3.5 text-[#BD8655] pointer-events-none text-2xl">
-              search
-            </span>
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="جستجوی نام نوشیدنی، خوراک، شربت یا شیرینی..."
-              className="w-full bg-[#FAF2EC] text-[#1E1B18] placeholder-[#6E6B67] text-base pr-11 pl-4 py-3 rounded-2xl border border-[#BD8655]/30 focus:border-[#002252] focus:bg-white focus:outline-none transition-all shadow-inner"
-            />
-          </div>
-        </section>
-
         {/* 4. 2x2 Category Grid (Image 24) */}
-        <section>
+        <section ref={categoriesRef}>
           <div className="flex items-center justify-between mb-2.5 px-1">
             <div className="flex items-center gap-1.5">
               <span className="material-symbols-outlined text-[#002252] text-xl">menu_book</span>
@@ -182,6 +289,10 @@ export const CustomerMenu: React.FC = () => {
               <a
                 key={cat.id}
                 href={`#cat-${cat.id}`}
+                onClick={(e) => {
+                  e.preventDefault();
+                  scrollToCategorySection(cat.id);
+                }}
                 className="flex items-center gap-2.5 p-3 rounded-2xl bg-[#FAF2EC] border border-[#BD8655]/30 hover:border-[#002252] shadow-xs active:scale-98 transition-transform"
               >
                 <div
