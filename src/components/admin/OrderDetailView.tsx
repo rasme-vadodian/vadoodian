@@ -7,12 +7,14 @@ export const OrderDetailView: React.FC = () => {
     selectedOrderId,
     setAdminView,
     cancelOrder,
+    deleteOrder,
     updateOrderStatus,
     showToast,
     toPersianDigits,
     formatPrice
   } = useApp();
 
+  const [isDeleting, setIsDeleting] = React.useState(false);
   const order = orders.find((o) => o.id === selectedOrderId) || orders[0];
 
   if (!order) {
@@ -38,6 +40,21 @@ export const OrderDetailView: React.FC = () => {
     if (confirm(`آیا از لغو سفارش #${order.number ?? '-'} میز ${order.tableNumber} اطمینان دارید؟`)) {
       cancelOrder(order.id);
       setAdminView('orders_list');
+    }
+  };
+
+  const handleDelete = async () => {
+    const confirmed = window.confirm(
+      `آیا از حذف کامل سفارش #${order.number ?? '-'} میز ${order.tableNumber} اطمینان دارید؟\nاین عملیات قابل بازگشت نیست و اقلام سفارش نیز حذف می‌شوند.`
+    );
+    if (!confirmed) return;
+
+    setIsDeleting(true);
+    try {
+      const deleted = await deleteOrder(order.id);
+      if (deleted) setAdminView('orders_list');
+    } finally {
+      setIsDeleting(false);
     }
   };
 
@@ -102,6 +119,16 @@ export const OrderDetailView: React.FC = () => {
           >
             <span className="material-symbols-outlined text-xl">cancel</span>
             <span>لغو سفارش</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => void handleDelete()}
+            disabled={isDeleting}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-red-600 text-white hover:bg-red-700 transition-all font-bold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            <span className="material-symbols-outlined text-xl">delete</span>
+            <span>{isDeleting ? 'در حال حذف...' : 'حذف سفارش'}</span>
           </button>
         </div>
       </div>

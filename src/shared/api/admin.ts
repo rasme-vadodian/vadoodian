@@ -192,6 +192,17 @@ export async function updateAdminOrderStatus(
   notifyOrdersChanged();
 }
 
+export async function deleteAdminOrder(orderId: string): Promise<void> {
+  const { data, error } = await supabase.rpc('admin_delete_order', {
+    p_order_id: orderId,
+  });
+  if (error) throw new Error(error.message);
+  const payload = data as { ok?: boolean; message?: string };
+  if (!payload?.ok) throw new Error(payload?.message || 'حذف سفارش ناموفق بود.');
+
+  notifyOrdersChanged();
+}
+
 export async function upsertWaiter(input: {
   id?: string;
   name: string;

@@ -6,6 +6,7 @@ export const OrdersList: React.FC = () => {
   const {
     orders,
     openOrder,
+    deleteOrder,
     setQuickInvoiceOrder,
     quickInvoiceOrder,
     showToast,
@@ -17,6 +18,7 @@ export const OrdersList: React.FC = () => {
   const [activeFilter, setActiveFilter] = useState<'all' | 'pending' | 'delivered'>('all');
   const [searchTerm, setSearchTerm] = useState('');
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [deletingOrderId, setDeletingOrderId] = useState<string | null>(null);
 
   // Filtered orders
   const filteredOrders = orders.filter((order) => {
@@ -63,6 +65,21 @@ export const OrdersList: React.FC = () => {
 
   const handleQuickPrint = (receiptNumber: number | string) => {
     showToast('چاپ فیش حرارتی', `دستور چاپ فیش آشپزخانه برای سفارش #${receiptNumber} صادر شد.`);
+  };
+
+  const handleDelete = async (order: Order) => {
+    const label = order.number != null ? `#${toPersianDigits(order.number)}` : '';
+    const confirmed = window.confirm(
+      `آیا از حذف کامل سفارش ${label} (میز ${toPersianDigits(order.tableNumber)}) اطمینان دارید؟\nاین عملیات قابل بازگشت نیست و اقلام سفارش نیز حذف می‌شوند.`
+    );
+    if (!confirmed) return;
+
+    setDeletingOrderId(order.id);
+    try {
+      await deleteOrder(order.id);
+    } finally {
+      setDeletingOrderId(null);
+    }
   };
 
   const totalDisplayedPrice = filteredOrders.reduce((sum, o) => sum + o.total, 0);
@@ -162,7 +179,7 @@ export const OrdersList: React.FC = () => {
                 <th className="py-3 px-4">خلاصه اقلام فاکتور</th>
                 <th className="py-3 px-4 text-left">مبلغ کل (تومان)</th>
                 <th className="py-3 px-4 text-center">وضعیت</th>
-                <th className="py-3 px-4 text-center w-28">عملیات</th>
+                <th className="py-3 px-4 text-center w-40">عملیات</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#EADBCE] text-base text-[#1E1B18]">
@@ -253,6 +270,15 @@ export const OrdersList: React.FC = () => {
                             title="سند کامل سفارش"
                           >
                             <span className="material-symbols-outlined text-xl">open_in_new</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => void handleDelete(order)}
+                            disabled={deletingOrderId === order.id}
+                            className="p-1.5 rounded-lg text-red-600 hover:bg-red-50 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                            title="حذف سفارش"
+                          >
+                            <span className="material-symbols-outlined text-xl">delete</span>
                           </button>
                         </div>
                       </td>

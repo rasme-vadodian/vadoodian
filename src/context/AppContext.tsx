@@ -53,6 +53,7 @@ import {
   addTable as addTableRpc,
   createAdminCall,
   deactivateWaiter,
+  deleteAdminOrder,
   deleteTable as deleteTableRpc,
   fetchAdminBoard,
   updateAdminOrderStatus,
@@ -182,6 +183,7 @@ interface AppContextType {
 
   createOrder: (order: Omit<Order, 'id'> & { id?: string }) => Promise<Order | null>;
   cancelOrder: (orderId: string) => void;
+  deleteOrder: (orderId: string) => Promise<boolean>;
   updateOrderStatus: (orderId: string, status: Order['status'] | 'ready') => void;
 
   refreshData: () => void;
@@ -1192,6 +1194,30 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     applyOrderStatus(orderId, 'cancelled');
   };
 
+  const deleteOrder = async (orderId: string): Promise<boolean> => {
+    if (!adminSession) {
+      showToast('دسترسی محدود', 'حذف سفارش فقط برای مدیر مجاز است.');
+      return false;
+    }
+
+    try {
+      await deleteAdminOrder(orderId);
+      setOrders((prev) => prev.filter((order) => order.id !== orderId));
+      setSelectedOrderId((prev) => (prev === orderId ? '' : prev));
+      setQuickInvoiceOrder((prev) => (prev?.id === orderId ? null : prev));
+      showToast('حذف سفارش', 'سفارش مورد نظر به‌طور کامل حذف شد.');
+      await refreshAdminData();
+      notifyBoard();
+      return true;
+    } catch (error) {
+      showToast(
+        'خطا در حذف',
+        error instanceof Error ? error.message : 'حذف سفارش ناموفق بود.'
+      );
+      return false;
+    }
+  };
+
   // ---------- مشتق‌ها ----------
   const pendingCalls = useMemo(
     () => calls.filter((call) => call.status === 'pending'),
@@ -1281,6 +1307,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     resolveCall,
     createOrder,
     cancelOrder,
+    deleteOrder,
     updateOrderStatus,
     refreshData,
     tableQrUrl,

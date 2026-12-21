@@ -9,6 +9,7 @@ export const LiveTablesMonitoring: React.FC = () => {
     tables,
     callWaiter,
     openOrder,
+    deleteOrder,
     setQuickInvoiceOrder,
     toPersianDigits,
     formatPrice
@@ -17,6 +18,7 @@ export const LiveTablesMonitoring: React.FC = () => {
   const [activeFilter, setActiveFilter] = useState<'all' | 'urgent' | 'prep'>('all');
   const [callModalOpen, setCallModalOpen] = useState(false);
   const [selectedTableForCall, setSelectedTableForCall] = useState<number>(4);
+  const [deletingOrderId, setDeletingOrderId] = useState<string | null>(null);
 
   const isNewStatus = (status: Order['status']) =>
     status === 'pending' || status === 'confirmed';
@@ -34,6 +36,21 @@ export const LiveTablesMonitoring: React.FC = () => {
     e.preventDefault();
     callWaiter(selectedTableForCall, `میز ${selectedTableForCall} (فراخوان مدیریت)`);
     setCallModalOpen(false);
+  };
+
+  const handleDeleteOrder = async (order: Order) => {
+    const label = order.number != null ? `#${toPersianDigits(order.number)}` : '';
+    const confirmed = window.confirm(
+      `آیا از حذف کامل سفارش ${label} (میز ${toPersianDigits(order.tableNumber)}) اطمینان دارید؟\nاین عملیات قابل بازگشت نیست و اقلام سفارش نیز حذف می‌شوند.`
+    );
+    if (!confirmed) return;
+
+    setDeletingOrderId(order.id);
+    try {
+      await deleteOrder(order.id);
+    } finally {
+      setDeletingOrderId(null);
+    }
   };
 
   const pendingCount = orders.filter((o) => isNewStatus(o.status)).length;
@@ -356,6 +373,16 @@ export const LiveTablesMonitoring: React.FC = () => {
                     >
                       <span className="material-symbols-outlined text-lg">open_in_new</span>
                       <span>مشاهده فاکتور کامل</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => void handleDeleteOrder(order)}
+                      disabled={deletingOrderId === order.id}
+                      className="p-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                      title="حذف سفارش"
+                    >
+                      <span className="material-symbols-outlined text-xl">delete</span>
                     </button>
                   </div>
                 </div>
