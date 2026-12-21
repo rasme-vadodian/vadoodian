@@ -57,7 +57,9 @@ import {
   deleteAdminOrder,
   deleteTable as deleteTableRpc,
   fetchAdminBoard,
+  updateAdminOrder,
   updateAdminOrderStatus,
+  type UpdateAdminOrderInput,
 } from '../shared/api/admin';
 import { mapCall, mapOrder, mapOrderStatus } from '../shared/api/mappers';
 import { notifyBoard, subscribeToBoard } from '../shared/realtime/board';
@@ -186,6 +188,7 @@ interface AppContextType {
   createOrder: (order: Omit<Order, 'id'> & { id?: string }) => Promise<Order | null>;
   cancelOrder: (orderId: string) => void;
   deleteOrder: (orderId: string) => Promise<boolean>;
+  updateOrder: (orderId: string, input: UpdateAdminOrderInput) => Promise<boolean>;
   updateOrderStatus: (orderId: string, status: Order['status'] | 'ready') => void;
 
   refreshData: () => void;
@@ -1244,6 +1247,31 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   };
 
+  const updateOrder = async (
+    orderId: string,
+    input: UpdateAdminOrderInput
+  ): Promise<boolean> => {
+    if (!adminSession) {
+      showToast('دسترسی محدود', 'ویرایش سفارش فقط برای مدیر مجاز است.');
+      return false;
+    }
+
+    try {
+      await updateAdminOrder(orderId, input);
+      setQuickInvoiceOrder((prev) => (prev?.id === orderId ? null : prev));
+      showToast('ویرایش سفارش', 'تغییرات سفارش با موفقیت ذخیره شد.');
+      await refreshAdminData();
+      notifyBoard();
+      return true;
+    } catch (error) {
+      showToast(
+        'خطا در ویرایش',
+        error instanceof Error ? error.message : 'ویرایش سفارش ناموفق بود.'
+      );
+      return false;
+    }
+  };
+
   // ---------- مشتق‌ها ----------
   const pendingCalls = useMemo(
     () => calls.filter((call) => call.status === 'pending'),
@@ -1335,6 +1363,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     createOrder,
     cancelOrder,
     deleteOrder,
+    updateOrder,
     updateOrderStatus,
     refreshData,
     tableQrUrl,

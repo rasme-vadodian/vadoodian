@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { Order } from '../../types';
+import { OrderEditModal } from './OrderEditModal';
 
 export const OrdersList: React.FC = () => {
   const {
@@ -19,6 +20,7 @@ export const OrdersList: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [deletingOrderId, setDeletingOrderId] = useState<string | null>(null);
+  const [editingOrder, setEditingOrder] = useState<Order | null>(null);
 
   // Filtered orders
   const filteredOrders = orders.filter((order) => {
@@ -179,7 +181,7 @@ export const OrdersList: React.FC = () => {
                 <th className="py-3 px-4">خلاصه اقلام فاکتور</th>
                 <th className="py-3 px-4 text-left">مبلغ کل (تومان)</th>
                 <th className="py-3 px-4 text-center">وضعیت</th>
-                <th className="py-3 px-4 text-center w-40">عملیات</th>
+                <th className="py-3 px-4 text-center w-48">عملیات</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#EADBCE] text-base text-[#1E1B18]">
@@ -273,6 +275,14 @@ export const OrdersList: React.FC = () => {
                           </button>
                           <button
                             type="button"
+                            onClick={() => setEditingOrder(order)}
+                            className="p-1.5 rounded-lg text-[#835428] hover:bg-[#FFDCC1]/50 transition-colors cursor-pointer"
+                            title="ویرایش سفارش"
+                          >
+                            <span className="material-symbols-outlined text-xl">edit</span>
+                          </button>
+                          <button
+                            type="button"
                             onClick={() => void handleDelete(order)}
                             disabled={deletingOrderId === order.id}
                             className="p-1.5 rounded-lg text-red-600 hover:bg-red-50 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
@@ -311,6 +321,15 @@ export const OrdersList: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {/* Edit Order Modal */}
+      {editingOrder && (
+        <OrderEditModal
+          key={editingOrder.id}
+          order={editingOrder}
+          onClose={() => setEditingOrder(null)}
+        />
+      )}
 
       {/* Quick Invoice Modal (From Image 6) */}
       {quickInvoiceOrder && (

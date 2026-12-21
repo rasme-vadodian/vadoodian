@@ -119,6 +119,7 @@ export function mapOrder(
     number: row.number,
     dbStatus: row.status,
     tableNumber,
+    waiterId: row.waiter_id ?? null,
     waiterName,
     waiterCode,
     status,

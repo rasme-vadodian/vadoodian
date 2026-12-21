@@ -1,5 +1,6 @@
 ﻿import React from 'react';
 import { useApp } from '../../context/AppContext';
+import { OrderEditModal } from './OrderEditModal';
 
 export const OrderDetailView: React.FC = () => {
   const {
@@ -15,6 +16,7 @@ export const OrderDetailView: React.FC = () => {
   } = useApp();
 
   const [isDeleting, setIsDeleting] = React.useState(false);
+  const [isEditing, setIsEditing] = React.useState(false);
   const order = orders.find((o) => o.id === selectedOrderId) || orders[0];
 
   if (!order) {
@@ -110,6 +112,15 @@ export const OrderDetailView: React.FC = () => {
           >
             <span className="material-symbols-outlined text-xl text-[#F8BA84]">receipt_long</span>
             <span>چاپ فیش حرارتی</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setIsEditing(true)}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#BD8655] text-white hover:bg-[#9A6A3F] shadow-sm transition-all font-bold cursor-pointer"
+          >
+            <span className="material-symbols-outlined text-xl">edit</span>
+            <span>ویرایش سفارش</span>
           </button>
 
           <button
@@ -381,6 +392,14 @@ export const OrderDetailView: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {isEditing && (
+        <OrderEditModal
+          key={order.id}
+          order={order}
+          onClose={() => setIsEditing(false)}
+        />
+      )}
     </div>
   );
 };

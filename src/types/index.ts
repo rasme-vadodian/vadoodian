@@ -48,6 +48,7 @@ export interface Order {
   /** وضعیت خام دیتابیس؛ برای جلوگیری از گم‌شدن معنی ready/cancelled */
   dbStatus?: string;
   tableNumber: number;
+  waiterId?: string | null;
   waiterName: string;
   waiterCode: string;
   status:

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { Order } from '../../types';
+import { OrderEditModal } from './OrderEditModal';
 
 export const LiveTablesMonitoring: React.FC = () => {
   const {
@@ -19,6 +20,7 @@ export const LiveTablesMonitoring: React.FC = () => {
   const [callModalOpen, setCallModalOpen] = useState(false);
   const [selectedTableForCall, setSelectedTableForCall] = useState<number>(4);
   const [deletingOrderId, setDeletingOrderId] = useState<string | null>(null);
+  const [editingOrder, setEditingOrder] = useState<Order | null>(null);
 
   const isNewStatus = (status: Order['status']) =>
     status === 'pending' || status === 'confirmed';
@@ -356,7 +358,7 @@ export const LiveTablesMonitoring: React.FC = () => {
                     </span>
                   </div>
 
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2 flex-wrap">
                     <button
                       type="button"
                       onClick={() => setQuickInvoiceOrder(order)}
@@ -377,6 +379,15 @@ export const LiveTablesMonitoring: React.FC = () => {
 
                     <button
                       type="button"
+                      onClick={() => setEditingOrder(order)}
+                      className="p-2 rounded-xl bg-[#FAF2EC] hover:bg-[#FFDCC1]/60 text-[#835428] border border-[#EADBCE] transition-colors cursor-pointer"
+                      title="ویرایش سفارش"
+                    >
+                      <span className="material-symbols-outlined text-xl">edit</span>
+                    </button>
+
+                    <button
+                      type="button"
                       onClick={() => void handleDeleteOrder(order)}
                       disabled={deletingOrderId === order.id}
                       className="p-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
@@ -391,6 +402,15 @@ export const LiveTablesMonitoring: React.FC = () => {
           })}
         </div>
       </section>
+
+      {/* Edit Order Modal */}
+      {editingOrder && (
+        <OrderEditModal
+          key={editingOrder.id}
+          order={editingOrder}
+          onClose={() => setEditingOrder(null)}
+        />
+      )}
 
       {/* Waiter Call Modal */}
       {callModalOpen && (

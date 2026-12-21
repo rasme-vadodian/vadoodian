@@ -192,6 +192,41 @@ export async function updateAdminOrderStatus(
   notifyOrdersChanged();
 }
 
+export interface AdminOrderItemInput {
+  menuItemId?: string | null;
+  name: string;
+  unitPrice: number;
+  quantity: number;
+  ingredients?: string | null;
+}
+
+export interface UpdateAdminOrderInput {
+  items: AdminOrderItemInput[];
+  note?: string | null;
+  tableNumber?: number | null;
+  waiterId?: string | null;
+  paymentMethod?: 'pos' | 'online' | 'cash' | null;
+}
+
+export async function updateAdminOrder(
+  orderId: string,
+  input: UpdateAdminOrderInput
+): Promise<void> {
+  const { data, error } = await supabase.rpc('admin_update_order', {
+    p_order_id: orderId,
+    p_items: input.items,
+    p_note: input.note ?? null,
+    p_table_number: input.tableNumber ?? null,
+    p_waiter_id: input.waiterId ?? null,
+    p_payment_method: input.paymentMethod ?? null,
+  });
+  if (error) throw new Error(error.message);
+  const payload = data as { ok?: boolean; message?: string };
+  if (!payload?.ok) throw new Error(payload?.message || 'ویرایش سفارش ناموفق بود.');
+
+  notifyOrdersChanged();
+}
+
 export async function deleteAdminOrder(orderId: string): Promise<void> {
   const { data, error } = await supabase.rpc('admin_delete_order', {
     p_order_id: orderId,
