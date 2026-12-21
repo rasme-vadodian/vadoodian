@@ -443,7 +443,6 @@ export const CustomerMenu: React.FC = () => {
         {/* Footer Emblem */}
         <footer className="p-4 rounded-2xl border border-[#BD8655]/30 bg-[#FAF2EC] text-center flex flex-col items-center gap-1.5">
           <span className="text-sm text-[#835428] font-bold">«عمارت و کافه موزه تاریخی ودودیان»</span>
-          <span className="text-xs text-[#6E6B67]">طراحی شده جهت خدمت‌رسانی هوشمند سر میزهای میهمانان</span>
         </footer>
       </main>
 
