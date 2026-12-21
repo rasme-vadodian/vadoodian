@@ -175,9 +175,6 @@ export const CustomerMenu: React.FC = () => {
               <span className="material-symbols-outlined text-[#002252] text-xl">menu_book</span>
               <h3 className="text-xl font-bold text-[#002252]">دسته‌بندی‌های عمارت</h3>
             </div>
-            <span className="text-xs text-[#835428] font-bold">
-              {toPersianDigits(activeCategories.length)} رسته پذیرایی
-            </span>
           </div>
 
           <div className="grid grid-cols-2 gap-2.5">
