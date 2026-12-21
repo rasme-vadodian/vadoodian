@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { OrderItem } from '../../types';
 import { OrderConfirmModal } from './OrderConfirmModal';
@@ -12,6 +12,7 @@ export const WaiterOrderTaking: React.FC = () => {
     selectedTableForOrder,
     activeWaiter,
     setWaiterView,
+    releaseAcceptedCall,
     toPersianDigits,
     formatPrice,
   } = useApp();
@@ -19,6 +20,11 @@ export const WaiterOrderTaking: React.FC = () => {
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [quantities, setQuantities] = useState<{ [productId: string]: number }>({});
   const [modalOpen, setModalOpen] = useState(false);
+
+  // اگر ویتر بدون ثبت سفارش از این صفحه خارج شود، فراخوان پذیرفته‌شده برمی‌گردد.
+  const releaseRef = useRef(releaseAcceptedCall);
+  releaseRef.current = releaseAcceptedCall;
+  useEffect(() => () => releaseRef.current(), []);
 
   const handleUpdateQty = (productId: string, delta: number) => {
     setQuantities((prev) => {

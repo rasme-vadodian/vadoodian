@@ -46,6 +46,7 @@ import {
   logoutWaiter as logoutWaiterRpc,
   openTable,
   readStoredWaiter,
+  releaseCall as releaseCallRpc,
   resolveCall as resolveCallRpc,
   updateWaiterOrderStatus,
 } from '../shared/api/waiter';
@@ -180,6 +181,7 @@ interface AppContextType {
   callWaiter: (tableNumber: number, tableName?: string) => void;
   acceptCall: (callId: string) => void;
   resolveCall: (callId: string) => void;
+  releaseAcceptedCall: () => void;
 
   createOrder: (order: Omit<Order, 'id'> & { id?: string }) => Promise<Order | null>;
   cancelOrder: (orderId: string) => void;
@@ -222,6 +224,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     monthOrders: 0,
     totalSales: 0,
   });
+
+  // فراخوانی که ویتر پذیرفته و وارد صفحه سفارش شده است؛ برای بازگردانی در صورت خروج.
+  const acceptedCallIdRef = useRef<string | null>(null);
 
   // مشتری
   const [customerView, setCustomerView] = useState<CustomerView>('customer_menu');
@@ -750,6 +755,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const logoutWaiter = async () => {
     const token = waiterSession?.token;
+    acceptedCallIdRef.current = null;
     setWaiterSession(null);
     clearStoredWaiter();
     setOrders([]);
@@ -1067,6 +1073,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     void acceptCallRpc(waiterSession.token, callId)
       .then(() => {
         if (call) {
+          acceptedCallIdRef.current = callId;
           setSelectedTableForOrder(call.tableNumber);
           showToast('پذیرش فراخوان', `درخواست میز ${call.tableNumber} پذیرفته شد.`);
           navigate(`/waiter/order/${call.tableNumber}`);
@@ -1099,6 +1106,22 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       });
   };
 
+  // اگر ویتر بدون ثبت سفارش از صفحه سفارش خارج شد، فراخوان به صف برمی‌گردد.
+  const releaseAcceptedCall = useCallback(() => {
+    const callId = acceptedCallIdRef.current;
+    acceptedCallIdRef.current = null;
+    if (!callId || !waiterSession?.token) return;
+
+    void releaseCallRpc(waiterSession.token, callId)
+      .then(() => {
+        notifyBoard();
+        void refreshWaiterData();
+      })
+      .catch((error: unknown) => {
+        console.warn('بازگرداندن فراخوان ناموفق بود.', error);
+      });
+  }, [waiterSession?.token, refreshWaiterData]);
+
   // ---------- سفارش ----------
   const createOrder = async (
     orderData: Omit<Order, 'id'> & { id?: string }
@@ -1128,6 +1151,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         showToast('ثبت سفارش ناموفق', result.message || 'سفارش ذخیره نشد.');
         return null;
       }
+
+      // سفارش ثبت شد؛ دیگر نیازی به بازگرداندن فراخوان پذیرفته‌شده نیست.
+      acceptedCallIdRef.current = null;
 
       // برای اطمینان از قیمت و وضعیت نهایی، از سرور دوباره می‌خوانیم.
       await refreshWaiterData();
@@ -1305,6 +1331,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     callWaiter,
     acceptCall,
     resolveCall,
+    releaseAcceptedCall,
     createOrder,
     cancelOrder,
     deleteOrder,

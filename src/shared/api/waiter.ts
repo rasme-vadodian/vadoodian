@@ -308,6 +308,17 @@ export async function resolveCall(token: string, callId: string): Promise<boolea
   return Boolean((data as { ok?: boolean })?.ok);
 }
 
+export async function releaseCall(token: string, callId: string): Promise<boolean> {
+  const { data, error } = await supabase.rpc('waiter_release_call', {
+    p_token: token,
+    p_call_id: callId,
+  });
+  if (error) throw new Error(error.message);
+  const ok = Boolean((data as { ok?: boolean })?.ok);
+  if (ok) notifyBoard();
+  return ok;
+}
+
 export async function openTable(token: string, tableNumber: number): Promise<boolean> {
   const { data, error } = await supabase.rpc('waiter_open_table', {
     p_token: token,
