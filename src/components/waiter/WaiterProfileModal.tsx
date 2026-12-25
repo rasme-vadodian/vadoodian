@@ -28,7 +28,6 @@ export const WaiterProfileModal: React.FC = () => {
                 <h1 className="text-2xl font-bold text-[#002252] tracking-tight">
                   پروفایل و عملکرد روزانه مهماندار
                 </h1>
-                <span className="text-xs text-[#835428]">سامانه نظارت تالار عمارت</span>
               </div>
             </div>
 
