@@ -19,6 +19,27 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
     showToast,
   } = useApp();
   const [menuPreviewOpen, setMenuPreviewOpen] = React.useState(false);
+  const previewMenuRef = React.useRef<HTMLDivElement>(null);
+
+  React.useEffect(() => {
+    if (!menuPreviewOpen) return;
+    const handlePointerDown = (event: MouseEvent | TouchEvent) => {
+      if (!previewMenuRef.current?.contains(event.target as Node)) {
+        setMenuPreviewOpen(false);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMenuPreviewOpen(false);
+    };
+    document.addEventListener('mousedown', handlePointerDown);
+    document.addEventListener('touchstart', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      document.removeEventListener('touchstart', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [menuPreviewOpen]);
 
   const previewTables = tables.filter((tbl) => Boolean(tbl.qrToken));
   const pendingCallsCount = calls.filter((c) => c.status === 'pending').length;
@@ -145,10 +166,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
               </div>
             )}
 
-            <div
-              className="relative"
-              onMouseLeave={() => setMenuPreviewOpen(false)}
-            >
+            <div className="relative" ref={previewMenuRef}>
               <button
                 type="button"
                 onClick={() => {
@@ -173,21 +191,23 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
               </button>
 
               {menuPreviewOpen && (
-                <div className="absolute top-full right-0 mt-2 w-56 max-h-72 overflow-y-auto rounded-xl bg-white border border-[#EADBCE] shadow-xl p-1.5 z-40">
-                  <p className="px-2 py-1 text-xs font-bold text-[#6E6B67]">منوی کدام میز؟</p>
-                  {previewTables.map((tbl) => (
-                    <a
-                      key={tbl.id}
-                      href={tableQrUrl(tbl.qrToken!)}
-                      target="_blank"
-                      rel="noreferrer"
-                      onClick={() => setMenuPreviewOpen(false)}
-                      className="flex items-center justify-between px-2.5 py-2 rounded-lg text-sm font-bold text-[#002252] hover:bg-[#FAF2EC]"
-                    >
-                      <span>میز {toPersianDigits(tbl.id)}</span>
-                      <span className="material-symbols-outlined text-base text-[#835428]">open_in_new</span>
-                    </a>
-                  ))}
+                <div className="absolute top-full right-0 z-40 pt-2">
+                  <div className="w-56 max-h-72 overflow-y-auto rounded-xl bg-white border border-[#EADBCE] shadow-xl p-1.5">
+                    <p className="px-2 py-1 text-xs font-bold text-[#6E6B67]">منوی کدام میز؟</p>
+                    {previewTables.map((tbl) => (
+                      <a
+                        key={tbl.id}
+                        href={tableQrUrl(tbl.qrToken!)}
+                        target="_blank"
+                        rel="noreferrer"
+                        onClick={() => setMenuPreviewOpen(false)}
+                        className="flex items-center justify-between px-2.5 py-2 rounded-lg text-sm font-bold text-[#002252] hover:bg-[#FAF2EC]"
+                      >
+                        <span>میز {toPersianDigits(tbl.id)}</span>
+                        <span className="material-symbols-outlined text-base text-[#835428]">open_in_new</span>
+                      </a>
+                    ))}
+                  </div>
                 </div>
               )}
             </div>
