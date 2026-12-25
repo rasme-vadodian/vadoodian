@@ -97,7 +97,7 @@ export const LiveTablesMonitoring: React.FC = () => {
 
   return (
     <div className="flex flex-col w-full pb-12 select-none">
-      {/* Top Banner & Live Shift Strip */}
+      {/* Top Banner & Filters */}
       <div className="relative overflow-hidden rounded-2xl bg-[#EFE7E1]/80 border border-[#EADBCE] shadow-sm p-5 mb-6 flex flex-col md:flex-row items-center justify-between gap-4">
         <div className="flex items-center gap-4 z-10">
           <div className="w-14 h-14 rounded-2xl bg-[#002252] flex items-center justify-center text-white shadow-md">
@@ -106,9 +106,6 @@ export const LiveTablesMonitoring: React.FC = () => {
           <div className="flex flex-col">
             <div className="flex items-center gap-2">
               <span className="text-2xl font-bold text-[#002252]">مانیتورینگ جامع سالن و میزهای زنده</span>
-              <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#BD8655]/20 text-[#835428]">
-                شیفت فعال عصر
-              </span>
             </div>
           </div>
         </div>
@@ -183,7 +180,7 @@ export const LiveTablesMonitoring: React.FC = () => {
             <span className="text-base text-[#6E6B67] font-medium">سفارش</span>
           </div>
           <div className="mt-3 flex items-center justify-between pt-2 border-t border-[#FAF2EC] text-sm text-[#835428]">
-            <span>ثبت‌شده در شیفت‌های امروز</span>
+            <span>ثبت‌شده در امروز</span>
             <span className="material-symbols-outlined text-base">check</span>
           </div>
           <div className="absolute bottom-0 right-0 left-0 h-1 bg-[#002252]"></div>
@@ -524,7 +521,7 @@ export const LiveTablesMonitoring: React.FC = () => {
               </div>
 
               <div className="p-3 rounded-xl bg-[#FAF2EC] text-sm text-[#6E6B67]">
-                پیام هشدار با اولویت بالا به تبلت پرسنل حاضر در شیفت سالن مخابره خواهد شد.
+                پیام هشدار با اولویت بالا به تبلت پرسنل حاضر در سالن مخابره خواهد شد.
               </div>
 
               <div className="flex items-center gap-2 pt-2">

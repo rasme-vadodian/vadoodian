@@ -98,7 +98,7 @@ export const StaffLogin: React.FC = () => {
           >
             <span className="material-symbols-outlined text-2xl">login</span>
             <span className="text-xl font-bold tracking-wide">
-              {isLoggingIn ? 'در حال ورود...' : 'ورود به شیفت (ویتر / باریستا)'}
+              {isLoggingIn ? 'در حال ورود...' : 'ورود (ویتر / باریستا)'}
             </span>
           </button>
         </form>

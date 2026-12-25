@@ -111,7 +111,7 @@ export const WaiterOrderTaking: React.FC = () => {
           <div className="flex items-center justify-between pt-2 border-t border-[#EADBCE] text-sm text-[#6E6B67]">
             <div className="flex items-center gap-1.5">
               <span className="material-symbols-outlined text-base text-[#BD8655]">badge</span>
-              <span>مهماندار شیفت:</span>
+              <span>مهماندار:</span>
               <strong className="text-[#1E1B18]">{activeWaiter?.name || '-'}</strong>
             </div>
             <div className="flex items-center gap-1 text-xs font-mono">

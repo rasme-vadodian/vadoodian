@@ -5,7 +5,7 @@ import { normalizeDigits } from '../../shared/api/mappers';
 /**
  * ورود یکپارچهٔ پرسنل و مدیر.
  *
- * - کد کاربری (بدون @): ورود باریستا/ویتر به فضای کار شیفت.
+ * - کد کاربری (بدون @): ورود باریستا/ویتر به فضای کار پرسنل.
  * - ایمیل (با @) + رمز: ورود مدیر به پنل مدیریت (Supabase Auth).
  */
 export const AdminLogin: React.FC = () => {
@@ -45,7 +45,7 @@ export const AdminLogin: React.FC = () => {
           setError(result.message ?? 'ورود ناموفق بود.');
           return;
         }
-        showToast('ورود موفق', 'شیفت کاری شما آغاز شد.');
+        showToast('ورود موفق', 'ورود شما با موفقیت انجام شد.');
       }
     } finally {
       setIsLoading(false);
@@ -205,7 +205,7 @@ export const AdminLogin: React.FC = () => {
           <div className="mt-6 pt-4 bg-[#FAF2EC] rounded-xl p-3 flex items-start gap-2.5 border border-[#EADBCE]">
             <span className="material-symbols-outlined text-[#BD8655] text-xl shrink-0 mt-0.5">verified_user</span>
             <p className="text-xs text-[#6E6B67] leading-relaxed text-right">
-              دسترسی به این بخش صرفاً مخصوص مدیران، سرپرستان شیفت، باریستاها و مهمانداران کافه و موزه ودودیان می‌باشد. تمامی ورودها در سامانه ثبت و پایش می‌شوند.
+              دسترسی به این بخش صرفاً مخصوص مدیران، سرپرستان، باریستاها و مهمانداران کافه و موزه ودودیان می‌باشد. تمامی ورودها در سامانه ثبت و پایش می‌شوند.
             </p>
           </div>
 

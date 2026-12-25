@@ -197,7 +197,7 @@ export const OrderDetailView: React.FC = () => {
             </div>
           </div>
           <div className="mt-4 pt-2 border-t border-[#FAF2EC] flex items-center justify-between text-xs text-[#6E6B67]">
-            <span>شیفت عصر</span>
+            <span>وضعیت حضور</span>
             <span className="text-emerald-700 font-bold">حاضر در سالن</span>
           </div>
         </div>

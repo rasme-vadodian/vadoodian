@@ -882,7 +882,7 @@ export const WaiterWorkspace: React.FC = () => {
           <div className="w-8 h-8 rounded-full bg-red-50 flex items-center justify-center text-red-700">
             <span className="material-symbols-outlined text-xl">logout</span>
           </div>
-          <p className="text-[11px] font-bold whitespace-nowrap">خروج از شیفت</p>
+          <p className="text-[11px] font-bold whitespace-nowrap">خروج از حساب</p>
         </button>
         </div>
       </div>

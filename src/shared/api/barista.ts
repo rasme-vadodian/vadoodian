@@ -13,7 +13,7 @@ import { notifyBoard } from '../realtime/board';
 
 export interface BaristaQueue {
   ok: boolean;
-  staff?: { id: string; name: string; code: string; shift: string };
+  staff?: { id: string; name: string; code: string };
   orders: BaristaOrder[];
 }
 
@@ -31,7 +31,7 @@ export async function fetchBaristaQueue(token: string): Promise<BaristaQueue> {
 
   const payload = data as {
     ok?: boolean;
-    staff?: { id: string; name: string; code: string; shift: string };
+    staff?: { id: string; name: string; code: string };
     orders?: Array<{
       id: string;
       number: number;

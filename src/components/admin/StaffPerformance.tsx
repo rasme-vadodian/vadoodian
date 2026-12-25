@@ -19,7 +19,6 @@ export const StaffPerformance: React.FC = () => {
   const [editingId, setEditingId] = useState<string | undefined>(undefined);
   const [name, setName] = useState('');
   const [code, setCode] = useState('');
-  const [shift, setShift] = useState('شیفت عصر (۱۶:۰۰ الی ۲۴:۰۰)');
   const [role, setRole] = useState<StaffRoleOption>('waiter');
 
   const handleFormSubmit = (e: React.FormEvent) => {
@@ -33,7 +32,6 @@ export const StaffPerformance: React.FC = () => {
       id: editingId,
       name: name.trim(),
       code: code.trim(),
-      shift,
       role,
     })
       .then(() => {
@@ -58,7 +56,6 @@ export const StaffPerformance: React.FC = () => {
   const startEditWaiter = (waiter: Waiter) => {
     setName(waiter.name);
     setCode(waiter.code);
-    setShift(waiter.shift);
     setRole(waiter.role === 'barista' ? 'barista' : 'waiter');
     setEditingId(waiter.id);
     setFormMode('edit');
@@ -118,7 +115,7 @@ export const StaffPerformance: React.FC = () => {
 
         {/* Form Body */}
         <form onSubmit={handleFormSubmit} className="p-6 space-y-6">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
             {/* Full Name */}
             <div className="flex flex-col gap-1.5">
               <label className="text-base font-bold text-[#1E1B18] flex items-center gap-1.5">
@@ -166,22 +163,6 @@ export const StaffPerformance: React.FC = () => {
                 <option value="barista">باریستا (آمادهسازی سفارش)</option>
               </select>
             </div>
-
-            {/* Shift */}
-            <div className="flex flex-col gap-1.5">
-              <label className="text-base font-bold text-[#1E1B18] flex items-center gap-1.5">
-                <span className="material-symbols-outlined text-base text-[#BD8655]">schedule</span>
-                <span>شیفت کاری</span>
-              </label>
-              <select
-                value={shift}
-                onChange={(e) => setShift(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF2EC]/50 border border-[#EADBCE] text-base text-[#1E1B18] outline-none focus:bg-white focus:border-[#002252] transition-all font-bold"
-              >
-                <option value="شیفت صبح (۰۸:۰۰ الی ۱۶:۰۰)">شیفت صبح</option>
-                <option value="شیفت عصر (۱۶:۰۰ الی ۲۴:۰۰)">شیفت عصر</option>
-              </select>
-            </div>
           </div>
 
           {/* Bottom Actions */}
@@ -225,7 +206,6 @@ export const StaffPerformance: React.FC = () => {
                 <th className="py-3.5 px-6">نام و نام خانوادگی</th>
                 <th className="py-3.5 px-4 text-center">کد کاربری</th>
                 <th className="py-3.5 px-4 text-center">نقش</th>
-                <th className="py-3.5 px-4 text-center">شیفت کاری</th>
                 <th className="py-3.5 px-4 text-center">سفارش‌های ثبت‌شده</th>
                 <th className="py-3.5 px-4 text-center">مجموع فروش (تومان)</th>
                 <th className="py-3.5 px-6 text-center">عملیات</th>
@@ -261,10 +241,6 @@ export const StaffPerformance: React.FC = () => {
                         </span>
                         {waiter.role === 'barista' ? 'باریستا' : 'ویتر'}
                       </span>
-                    </td>
-
-                    <td className="py-4 px-4 text-center text-sm text-[#6E6B67]">
-                      {waiter.shift.replace(/\s*\([^)]*\)\s*$/, '')}
                     </td>
 
                     <td className="py-4 px-4 text-center font-bold text-[#002252] text-2xl font-mono">

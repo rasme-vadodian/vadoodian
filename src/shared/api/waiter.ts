@@ -31,7 +31,6 @@ export interface StaffProfile {
   id: string;
   name: string;
   code: string;
-  shift: string;
   role: StaffRole;
   isAvailable: boolean;
 }
@@ -42,7 +41,6 @@ export interface WaiterState {
     id: string;
     name: string;
     code: string;
-    shift: string;
     role?: StaffRole;
     isAvailable?: boolean;
   };
@@ -81,7 +79,6 @@ interface RawWaiterState {
     id: string;
     name: string;
     code: string;
-    shift: string;
     role?: StaffRole;
     isAvailable?: boolean;
   };
@@ -136,7 +133,6 @@ export async function fetchStaffProfile(token: string): Promise<StaffProfile | n
     id?: string;
     name?: string;
     code?: string;
-    shift?: string;
     role?: string;
     isAvailable?: boolean;
   };
@@ -146,7 +142,6 @@ export async function fetchStaffProfile(token: string): Promise<StaffProfile | n
     id: payload.id,
     name: payload.name ?? '',
     code: payload.code ?? '',
-    shift: payload.shift ?? '',
     role: payload.role === 'barista' || payload.role === 'admin' ? payload.role : 'waiter',
     isAvailable: payload.isAvailable !== false,
   };
@@ -199,7 +194,6 @@ export async function loginWaiter(code: string): Promise<WaiterLoginResult> {
       id: string;
       name: string;
       code: string;
-      shift: string;
       role?: StaffRole;
       isAvailable?: boolean;
     };
@@ -470,7 +464,7 @@ export async function markDeliveryDelivered(
 }
 
 export function waiterStatsToWaiter(
-  staff: { id: string; name: string; code: string; shift: string },
+  staff: { id: string; name: string; code: string },
   stats?: { todayOrders: number; monthOrders: number; totalSales: number }
 ) {
   return mapStaff(
@@ -478,7 +472,6 @@ export function waiterStatsToWaiter(
       id: staff.id,
       full_name: staff.name,
       code: staff.code,
-      shift: staff.shift,
       is_active: true,
       role: 'waiter',
     },

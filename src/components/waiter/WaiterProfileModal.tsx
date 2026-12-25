@@ -123,7 +123,7 @@ export const WaiterProfileModal: React.FC = () => {
             className="px-4 h-11 bg-red-50 hover:bg-red-100 text-red-700 font-bold rounded-xl border border-red-200 flex items-center justify-center gap-1.5 transition-colors text-base cursor-pointer"
           >
             <span className="material-symbols-outlined text-lg">logout</span>
-            <span>خروج از شیفت</span>
+            <span>خروج از حساب</span>
           </button>
 
           <button

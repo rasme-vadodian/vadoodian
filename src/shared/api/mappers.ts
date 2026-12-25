@@ -180,7 +180,6 @@ export interface DbStaff {
   id: string;
   full_name: string;
   code: string;
-  shift: string | null;
   is_active: boolean;
   is_available?: boolean;
   role: string;
@@ -195,7 +194,6 @@ export function mapStaff(row: DbStaff, stats?: { orders: number; sales: number }
     name: row.full_name,
     code: row.code,
     pin: '',
-    shift: row.shift || 'بدون شیفت',
     ordersCount: stats?.orders ?? 0,
     totalSales: stats?.sales ?? 0,
     todayOrders: 0,

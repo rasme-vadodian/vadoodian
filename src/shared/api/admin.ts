@@ -58,7 +58,7 @@ export async function fetchAdminBoard(): Promise<AdminBoard> {
         .select('order_id,name,unit_price,quantity,ingredients,menu_item_id'),
       supabase
         .from('staff')
-        .select('id,full_name,code,shift,is_active,is_available,role')
+        .select('id,full_name,code,is_active,is_available,role')
         .order('full_name'),
       supabase
         .from('tables')
@@ -253,7 +253,6 @@ export async function upsertWaiter(input: {
   name: string;
   code: string;
   pin?: string;
-  shift: string;
 }): Promise<void> {
   await upsertStaff({ ...input, role: 'waiter' });
 }
@@ -264,7 +263,6 @@ export async function upsertStaff(input: {
   name: string;
   code: string;
   pin?: string;
-  shift: string;
   role?: 'waiter' | 'barista';
 }): Promise<void> {
   const { data, error } = await supabase.rpc('admin_upsert_staff', {
@@ -272,7 +270,8 @@ export async function upsertStaff(input: {
     p_name: input.name,
     p_code: input.code,
     p_pin: input.pin ?? '',
-    p_shift: input.shift,
+    // شیفت کاری از رابط کاربری حذف شده؛ این پارامتر فقط برای سازگاری با RPC فعلی خالی فرستاده می‌شود.
+    p_shift: '',
     p_role: input.role ?? 'waiter',
   });
   if (error) throw new Error(error.message);

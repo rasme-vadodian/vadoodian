@@ -1331,7 +1331,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       name: waiterSession.staff.name,
       code: waiterSession.staff.code,
       pin: '',
-      shift: waiterSession.staff.shift,
       ordersCount: waiterStats.monthOrders,
       totalSales: waiterStats.totalSales,
       todayOrders: waiterStats.todayOrders,

@@ -114,12 +114,11 @@ async function main() {
     const code = toLatin(w.code);
     // pin_hash فقط هنگام درج ست می‌شود؛ seed دوباره پین‌ها را ریست نمی‌کند
     const { rowCount } = await client.query(
-      `insert into public.staff (full_name, code, role, pin_hash, shift)
-       values ($1, $2, 'waiter', crypt($3, gen_salt('bf', 10)), $4)
+      `insert into public.staff (full_name, code, role, pin_hash)
+       values ($1, $2, 'waiter', crypt($3, gen_salt('bf', 10)))
        on conflict (code) do update
-         set full_name = excluded.full_name,
-             shift = excluded.shift`,
-      [w.name, code, w.pin, w.shift]
+         set full_name = excluded.full_name`,
+      [w.name, code, w.pin]
     );
     staffCount += rowCount ?? 0;
   }

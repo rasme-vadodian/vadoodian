@@ -22,7 +22,6 @@ export interface Waiter {
   code: string;
   /** فقط در داده‌های نمونه استفاده می‌شد؛ دیگر از دیتابیس خوانده نمی‌شود. */
   pin: string;
-  shift: string;
   ordersCount: number;
   totalSales: number;
   todayOrders: number;
@@ -113,7 +112,6 @@ export interface WaiterSession {
     id: string;
     name: string;
     code: string;
-    shift: string;
     role?: StaffRole;
     isAvailable?: boolean;
   };
