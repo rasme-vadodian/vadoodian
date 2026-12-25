@@ -1,7 +1,12 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { Order } from '../../types';
-import { tehranDateKey, tehranMonthKey } from '../../shared/date';
+import {
+  buildRecentDays,
+  persianDayLabel,
+  tehranDateKey,
+  tehranMonthKey,
+} from '../../shared/date';
 import { OrderEditModal } from './OrderEditModal';
 
 export const LiveTablesMonitoring: React.FC = () => {
@@ -17,7 +22,11 @@ export const LiveTablesMonitoring: React.FC = () => {
     formatPrice
   } = useApp();
 
+  const recentDays = useMemo(() => buildRecentDays(7), []);
+  const todayKey = recentDays[0].key;
+
   const [activeFilter, setActiveFilter] = useState<'all' | 'urgent' | 'prep'>('all');
+  const [selectedDay, setSelectedDay] = useState<string>(todayKey);
   const [callModalOpen, setCallModalOpen] = useState(false);
   const [selectedTableForCall, setSelectedTableForCall] = useState<number>(4);
   const [deletingOrderId, setDeletingOrderId] = useState<string | null>(null);
@@ -28,12 +37,27 @@ export const LiveTablesMonitoring: React.FC = () => {
   const isPrepStatus = (status: Order['status']) =>
     status === 'in_preparation' || status === 'preparing' || status === 'ready';
 
+  // Orders of the selected day (or all loaded days)
+  const dayFilteredOrders = orders.filter((order) => {
+    if (selectedDay === 'all') return true;
+    return Boolean(order.createdAt) && tehranDateKey(order.createdAt!) === selectedDay;
+  });
+
   // Filter orders
-  const filteredOrders = orders.filter((order) => {
+  const filteredOrders = dayFilteredOrders.filter((order) => {
     if (activeFilter === 'urgent') return isNewStatus(order.status);
     if (activeFilter === 'prep') return isPrepStatus(order.status);
     return true;
   });
+
+  const selectedDayLabel =
+    selectedDay === 'all'
+      ? 'همه روزها'
+      : selectedDay === todayKey
+      ? 'امروز'
+      : persianDayLabel(selectedDay);
+  const isCustomDay =
+    selectedDay !== 'all' && !recentDays.some((day) => day.key === selectedDay);
 
   const handleCallWaiterSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -56,11 +80,10 @@ export const LiveTablesMonitoring: React.FC = () => {
     }
   };
 
-  const pendingCount = orders.filter((o) => isNewStatus(o.status)).length;
-  const prepCount = orders.filter((o) => isPrepStatus(o.status)).length;
+  const pendingCount = dayFilteredOrders.filter((o) => isNewStatus(o.status)).length;
+  const prepCount = dayFilteredOrders.filter((o) => isPrepStatus(o.status)).length;
 
   const validOrders = orders.filter((o) => o.dbStatus !== 'cancelled');
-  const todayKey = tehranDateKey(Date.now());
   const currentMonthKey = tehranMonthKey(Date.now());
   const todayOrders = validOrders.filter(
     (o) => o.createdAt && tehranDateKey(o.createdAt) === todayKey
@@ -102,7 +125,7 @@ export const LiveTablesMonitoring: React.FC = () => {
             }`}
           >
             <span className="material-symbols-outlined text-lg">grid_view</span>
-            <span>همه فیش‌ها ({toPersianDigits(orders.length)})</span>
+            <span>همه فیش‌ها ({toPersianDigits(dayFilteredOrders.length)})</span>
           </button>
 
           <button
@@ -244,7 +267,68 @@ export const LiveTablesMonitoring: React.FC = () => {
           </div>
         </div>
 
+        {/* Daily Filter Bar */}
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-[#FAF2EC] p-3 rounded-xl border border-[#EADBCE]/70">
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 lg:pb-0">
+            <span className="material-symbols-outlined text-[#BD8655] text-xl shrink-0 ml-0.5">
+              calendar_month
+            </span>
+            <button
+              type="button"
+              onClick={() => setSelectedDay('all')}
+              className={`whitespace-nowrap px-3.5 py-1.5 rounded-full text-sm font-bold border transition-colors cursor-pointer ${
+                selectedDay === 'all'
+                  ? 'bg-[#002252] text-white border-[#002252]'
+                  : 'bg-white text-[#6E6B67] border-[#EADBCE] hover:bg-[#EADBCE]'
+              }`}
+            >
+              همه روزها
+            </button>
+            {recentDays.map((day) => (
+              <button
+                key={day.key}
+                type="button"
+                onClick={() => setSelectedDay(day.key)}
+                className={`whitespace-nowrap px-3.5 py-1.5 rounded-full text-sm font-bold border transition-colors cursor-pointer ${
+                  selectedDay === day.key
+                    ? 'bg-[#002252] text-white border-[#002252]'
+                    : 'bg-white text-[#6E6B67] border-[#EADBCE] hover:bg-[#EADBCE]'
+                }`}
+              >
+                {day.label}
+              </button>
+            ))}
+            {isCustomDay && (
+              <span className="whitespace-nowrap px-3.5 py-1.5 rounded-full text-sm font-bold border bg-[#002252] text-white border-[#002252]">
+                {persianDayLabel(selectedDay)}
+              </span>
+            )}
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            <label
+              htmlFor="live-orders-day-filter"
+              className="text-sm font-bold text-[#6E6B67] whitespace-nowrap"
+            >
+              انتخاب روز:
+            </label>
+            <input
+              id="live-orders-day-filter"
+              type="date"
+              value={selectedDay === 'all' ? '' : selectedDay}
+              max={todayKey}
+              onChange={(e) => setSelectedDay(e.target.value || 'all')}
+              className="bg-white text-[#002252] text-sm font-bold px-3 py-2 rounded-xl border border-[#EADBCE] outline-none focus:border-[#002252] transition-colors"
+            />
+          </div>
+        </div>
+
         {/* Order Cards 2-Col Grid */}
+        {filteredOrders.length === 0 && (
+          <p className="text-center text-base text-[#6E6B67] py-8 bg-[#FAF2EC] border border-[#EADBCE] rounded-2xl">
+            سفارشی برای {selectedDay === 'all' ? 'این بازه' : selectedDayLabel} یافت نشد.
+          </p>
+        )}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
           {filteredOrders.map((order) => {
             const isNew = isNewStatus(order.status);
