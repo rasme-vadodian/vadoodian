@@ -249,24 +249,6 @@ export const LiveTablesMonitoring: React.FC = () => {
 
       {/* Real-time Order Cards Grid */}
       <section className="bg-white rounded-2xl p-5 shadow-sm border border-[#EADBCE] mb-6 flex flex-col gap-5">
-        <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 bg-[#FAF2EC] p-4 rounded-xl border border-[#EADBCE]/70">
-          <div className="flex items-center gap-3">
-            <div className="w-11 h-11 rounded-xl bg-[#002252] flex items-center justify-center text-white shadow-sm">
-              <span className="material-symbols-outlined text-2xl text-[#F8BA84]">receipt_long</span>
-            </div>
-            <div>
-              <h2 className="text-2xl font-bold text-[#002252]">فهرست و جزئیات جامع سفارش‌ها</h2>
-              <p className="text-sm text-[#6E6B67]">گردش کار فعال میزها، فاکتورها و وضعیت تسویه سالن</p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <span className="px-3.5 py-1 rounded-full text-base font-bold bg-white text-[#002252] border border-[#EADBCE]">
-              تعداد نمایش: {toPersianDigits(filteredOrders.length)} سفارش
-            </span>
-          </div>
-        </div>
-
         {/* Daily Filter Bar */}
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-[#FAF2EC] p-3 rounded-xl border border-[#EADBCE]/70">
           <div className="flex items-center gap-1.5 overflow-x-auto pb-1 lg:pb-0">
