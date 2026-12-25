@@ -66,6 +66,7 @@ interface RawOrderRow {
   waiterName: string;
   waiterCode: string;
   items: Array<{
+    menuItemId?: string | null;
     name: string;
     quantity: number;
     unitPrice: number;
@@ -241,6 +242,7 @@ function mapRawWaiterOrders(rows: RawOrderRow[] | undefined): Order[] {
       },
       order.items.map((item) => ({
         order_id: order.id,
+        menu_item_id: item.menuItemId ?? null,
         name: item.name,
         unit_price: item.unitPrice,
         quantity: item.quantity,
@@ -376,6 +378,36 @@ export async function createWaiterOrder(
   }
 
   return payload;
+}
+
+export interface WaiterOrderItemInput {
+  menuItemId: string | null;
+  name?: string;
+  unitPrice?: number;
+  quantity: number;
+}
+
+/** ویرایش اقلام فیش توسط ویترِ ثبت‌کننده یا ویترِ اختصاص‌یافته، قبل از بستن فیش. */
+export async function updateWaiterOrderItems(
+  token: string,
+  orderId: string,
+  items: WaiterOrderItemInput[]
+): Promise<{ ok: boolean; total?: number; message?: string }> {
+  const { data, error } = await supabase.rpc('waiter_update_order', {
+    p_token: token,
+    p_order_id: orderId,
+    p_items: items,
+  });
+  if (error) throw new Error(error.message);
+
+  const payload = data as { ok?: boolean; total?: number; message?: string };
+  if (!payload?.ok) {
+    return { ok: false, message: payload?.message || 'ویرایش فیش ناموفق بود.' };
+  }
+
+  notifyOrdersChanged();
+  notifyBoard();
+  return { ok: true, total: payload.total };
 }
 
 export async function updateWaiterOrderStatus(

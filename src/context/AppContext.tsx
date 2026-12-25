@@ -48,6 +48,7 @@ import {
   readStoredWaiter,
   releaseCall as releaseCallRpc,
   resolveCall as resolveCallRpc,
+  updateWaiterOrderItems as updateWaiterOrderItemsRpc,
   updateWaiterOrderStatus,
 } from '../shared/api/waiter';
 import {
@@ -189,6 +190,7 @@ interface AppContextType {
   releaseAcceptedCall: () => void;
 
   createOrder: (order: Omit<Order, 'id'> & { id?: string }) => Promise<Order | null>;
+  updateWaiterOrderItems: (orderId: string, items: Order['items']) => Promise<boolean>;
   createAdminOrder: (input: CreateAdminOrderInput) => Promise<boolean>;
   cancelOrder: (orderId: string) => void;
   deleteOrder: (orderId: string) => Promise<boolean>;
@@ -1233,6 +1235,57 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   };
 
+  const updateWaiterOrderItems = async (
+    orderId: string,
+    items: Order['items']
+  ): Promise<boolean> => {
+    if (!waiterSession) {
+      showToast('دسترسی محدود', 'ویرایش فیش فقط از تبلت مهماندار انجام می‌شود.');
+      return false;
+    }
+
+    const payload = items
+      .filter((item) => item.quantity > 0)
+      .map((item) =>
+        isDatabaseId(item.productId)
+          ? { menuItemId: item.productId, quantity: item.quantity }
+          : {
+              menuItemId: null,
+              name: item.name.trim(),
+              unitPrice: Math.round(item.price),
+              quantity: item.quantity,
+            }
+      );
+
+    if (payload.length === 0) {
+      showToast('فیش خالی', 'فیش باید حداقل یک قلم داشته باشد.');
+      return false;
+    }
+
+    try {
+      const result = await updateWaiterOrderItemsRpc(
+        waiterSession.token,
+        orderId,
+        payload
+      );
+      if (!result.ok) {
+        showToast('ویرایش فیش ناموفق', result.message || 'تغییرات ذخیره نشد.');
+        return false;
+      }
+
+      await refreshWaiterData();
+      showToast('فیش ویرایش شد', 'اقلام و مبلغ فیش با موفقیت به‌روزرسانی شد.');
+      notifyBoard();
+      return true;
+    } catch (error) {
+      showToast(
+        'خطا در ویرایش فیش',
+        error instanceof Error ? error.message : 'ارتباط با سرور برقرار نشد.'
+      );
+      return false;
+    }
+  };
+
   const createAdminOrder = async (input: CreateAdminOrderInput): Promise<boolean> => {
     if (!adminSession) {
       showToast('دسترسی محدود', 'ثبت فیش فقط برای مدیر مجاز است.');
@@ -1435,6 +1488,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     resolveCall,
     releaseAcceptedCall,
     createOrder,
+    updateWaiterOrderItems,
     createAdminOrder,
     cancelOrder,
     deleteOrder,

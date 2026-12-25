@@ -1,6 +1,6 @@
 ﻿import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useApp } from '../../context/AppContext';
-import type { DeliveryCall, StaffRole } from '../../types';
+import type { DeliveryCall, Order, StaffRole } from '../../types';
 import {
   fetchStaffProfile,
   fetchWaiterDeliveries,
@@ -18,6 +18,7 @@ import {
 } from '../../shared/audio/alerts';
 import { BaristaWorkspace } from '../barista/BaristaWorkspace';
 import { PushToggle } from '../common/PushToggle';
+import { WaiterOrderEditModal } from './WaiterOrderEditModal';
 
 const statusLabel: Record<string, { label: string; className: string }> = {
   sent_to_admin: { label: 'در صف باریستا', className: 'bg-amber-50 text-amber-800 border-amber-200' },
@@ -61,6 +62,7 @@ export const WaiterWorkspace: React.FC = () => {
   const [deliveries, setDeliveries] = useState<DeliveryCall[]>([]);
   const [busyDeliveryId, setBusyDeliveryId] = useState<string | null>(null);
   const [alertsMuted, setAlertsMutedState] = useState(false);
+  const [editingOrder, setEditingOrder] = useState<Order | null>(null);
   const [historyDay, setHistoryDay] = useState<string>('all');
   const [lastOrderTable, setLastOrderTable] = useState<number | null>(() => {
     try {
@@ -668,11 +670,11 @@ export const WaiterWorkspace: React.FC = () => {
                   <div className="grid grid-cols-2 gap-2">
                     <button
                       type="button"
-                      onClick={() => openOrderTaking(order.tableNumber)}
+                      onClick={() => setEditingOrder(order)}
                       className="py-2 rounded-xl border border-dashed border-[#BD8655] text-[#835428] hover:bg-[#FFDCC1]/30 text-sm font-bold flex items-center justify-center gap-1 transition-all cursor-pointer"
                     >
-                      <span className="material-symbols-outlined text-lg">add_circle</span>
-                      <span>افزودن قلم</span>
+                      <span className="material-symbols-outlined text-lg">edit</span>
+                      <span>کم/زیاد اقلام</span>
                     </button>
 
                     {nextAction ? (
@@ -802,14 +804,24 @@ export const WaiterWorkspace: React.FC = () => {
                   </div>
 
                   {order.dbStatus === 'delivered' && (
-                    <button
-                      type="button"
-                      onClick={() => updateOrderStatus(order.id, 'paid')}
-                      className="w-full py-2 rounded-xl bg-[#002252] text-white hover:bg-[#00377B] text-xs font-bold flex items-center justify-center gap-1 transition-all cursor-pointer"
-                    >
-                      <span className="material-symbols-outlined text-base">receipt_long</span>
-                      <span>بستن فیش</span>
-                    </button>
+                    <div className="grid grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setEditingOrder(order)}
+                        className="py-2 rounded-xl border border-dashed border-[#BD8655] text-[#835428] hover:bg-[#FFDCC1]/30 text-xs font-bold flex items-center justify-center gap-1 transition-all cursor-pointer"
+                      >
+                        <span className="material-symbols-outlined text-base">edit</span>
+                        <span>کم/زیاد اقلام</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => updateOrderStatus(order.id, 'paid')}
+                        className="py-2 rounded-xl bg-[#002252] text-white hover:bg-[#00377B] text-xs font-bold flex items-center justify-center gap-1 transition-all cursor-pointer"
+                      >
+                        <span className="material-symbols-outlined text-base">receipt_long</span>
+                        <span>بستن فیش</span>
+                      </button>
+                    </div>
                   )}
                 </div>
               );
@@ -913,6 +925,13 @@ export const WaiterWorkspace: React.FC = () => {
         </button>
         </div>
       </div>
+
+      {editingOrder && (
+        <WaiterOrderEditModal
+          order={editingOrder}
+          onClose={() => setEditingOrder(null)}
+        />
+      )}
     </div>
   );
 };
