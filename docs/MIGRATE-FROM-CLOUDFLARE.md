@@ -2,7 +2,7 @@
 
 > وضعیت: **در حال اجرا** — تغییر NS در رجیسترار ثبت شد و در صف رجیستری است.
 > هدف: دامنهٔ `vadoodian.ir` دیگر از Cloudflare عبور نکند و روی CDN داخلی Iran Server (F95/GreenPlus) با مبدأ Hamravesh سرو شود.
-> تاریخ بررسی/اجرا: ۲۰۲۶-۱۲-۱۴
+> تاریخ بررسی/اجرا: ۲۰۲۶-۱۲-۱۴ — آخرین بازبینی مستندات: ۲۰۲۶-۱۲-۲۶
 
 ---
 
@@ -52,7 +52,7 @@
 - برای قطع Cloudflare **نیازی به آن حساب نیست**؛ تغییر Nameserver در پنل Registrar کافی است.
 - چون MX/TXT/DS نداریم، مهاجرت ایمیل و DNSSEC نداریم.
 - چون HSTS نداریم، پنجرهٔ کوتاه صدور SSL باعث قفل‌شدن مرورگر کاربران نمی‌شود.
-- `POST /api/uploads` هنوز احراز هویت ندارد؛ اگر Cloudflare تنها لایهٔ محافظت بوده، قبل از قطع آن باید احراز هویت یا محدودیت WAF اضافه شود.
+- مسیرهای مدیریتی سرور (`POST /api/uploads`، `/api/media*`، `/api/print*`، `/api/push/send`) اکنون با توکن ادمین محافظت می‌شوند؛ `/api/push/key`، `POST /api/push/subscribe` و `POST /api/push/unsubscribe` عمومی هستند و `/api/healthz` فقط وضعیت سلامت را برمی‌گرداند.
 
 ---
 
@@ -136,6 +136,7 @@
 - [x] HTTPS: نوع `ssl` روی لبه؛ انتشار گواهی پس از اتصال NS
 - [x] upstream = `http` (مبدأ روی ۸۰ جواب می‌دهد) و ریدایرکت HTTP→HTTPS
 - [x] PageRules: ریدایرکت `www` و bypass کش برای `/api/*`، `/sw.js`، `/`
+- [ ] (در صورت استفاده از CDN روی مسیر چاپ) فعال بودن WebSocket Upgrade برای `/api/print/agent`
 
 > MX/TXT/DS لازم نیست؛ در DNS فعلی وجود ندارند. اگر بعداً ایمیل راه انداختی، جداگانه اضافه کن.
 
@@ -182,12 +183,13 @@
 - [ ] `Resolve-DnsName vadoodian.ir -Type NS` → NSهای جدید
 - [ ] `curl -I https://vadoodian.ir` → بدون `Server: cloudflare` و بدون `CF-RAY`
 - [ ] `curl https://vadoodian.ir/api/healthz` → `{"ok":true,...}`
-- [ ] باز شدن `/`، `/admin`، `/waiter`، `/t/:token`
-- [ ] ورود ادمین (Supabase Auth)
-- [ ] Realtime فراخوان/سفارش
+- [ ] باز شدن `/`، `/menu`، `/admin`، `/waiter`، `/barista`، `/t/:token`
+- [ ] ورود مدیر با ایمیل و رمز (Supabase Auth) و ورود پرسنل (ویتر/باریستا) فقط با کد کاربری
+- [ ] Realtime فراخوان/سفارش (کانال‌های `vadoodian:board` و `vadoodian:orders`)
 - [ ] `GET /api/push/key` و ثبت Push
-- [ ] آپلود تصویر در پنل ادمین (در صورت فعال بودن S3)
+- [ ] آپلود تصویر در پنل ادمین (`POST /api/uploads` با توکن ادمین، در صورت فعال بودن S3) و کتابخانهٔ رسانه
 - [ ] لود تصاویر از `hs3.ir`
+- [ ] چاپ آزمایشی از پنل ادمین و بررسی `GET /api/print/status` (در صورت فعال بودن Print Agent)
 - [ ] گواهی SSL و زنجیرهٔ کامل
 - [ ] هدرهای کش: `/assets/*` بلند، `index.html`/`sw.js` بدون کش
 - [ ] تست از داخل و خارج ایران
@@ -196,8 +198,8 @@
 
 ## ۷. سخت‌سازی بعد از قطع Cloudflare
 
-- [ ] افزودن احراز هویت ادمین به `POST /api/uploads` (TODO امنیتی موجود)
-- [ ] Rate limit روی مسیرهای حساس (`/api/uploads`، `/api/push/send`)
+- [x] افزودن احراز هویت ادمین به `POST /api/uploads` و مسیرهای `/api/media*`، `/api/print*` و `/api/push/send` (پیاده‌سازی‌شده با `requireAdmin`)
+- [ ] Rate limit روی مسیرهای حساس (`/api/uploads`، `/api/push/send`، `/api/push/subscribe`، `/api/print`)
 - [ ] تنظیم WAF/ایران‌اکسس در صورت استفاده از Iran Server
 - [ ] بررسی `trust proxy` و هدر IP واقعی کلاینت
 - [ ] پایش uptime و هشدار

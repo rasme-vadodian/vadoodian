@@ -29,7 +29,19 @@ PrinterPOS-80  (USB001)
 | `PRINT_AGENT_TOKEN` | کلید مشترک سرور و Agent (اجباری برای فعال شدن چاپ). یک رشته تصادفی طولانی بگذارید. |
 | `PRINT_ACK_TIMEOUT_MS` | حداکثر انتظار برای پاسخ Agent (پیش‌فرض ۲۰۰۰۰) |
 
-> بدون `PRINT_AGENT_TOKEN`، مسیر `/api/print` پاسخ `503` می‌دهد و Agentها رد می‌شوند.
+> بدون `PRINT_AGENT_TOKEN`، مسیر `/api/print` پاسخ `503` می‌دهد و Agentها رد می‌شوند. پاسخ `/api/healthz` نیز مقدار `print` را `true/false` برمی‌گرداند.
+
+### متغیرهای محیطی Print Agent
+
+| متغیر | پیش‌فرض | توضیح |
+|---|---|---|
+| `PRINT_SERVER` | `http://127.0.0.1:8080` | آدرس سرور؛ Agent خودش آن را به `ws://` یا `wss://` تبدیل می‌کند. |
+| `PRINT_AGENT_TOKEN` | — (اجباری) | همان مقدار `PRINT_AGENT_TOKEN` سرور. |
+| `PRINT_STATION` | `main` | نام ایستگاه چاپ (حروف کوچک انگلیسی، عدد، `_` و `-`). |
+| `PRINT_PRINTER` | `POS-80` | نام دقیق پرینتر در ویندوز. |
+| `PRINT_CUT` | `partial` | نوع برش کاغذ: `partial`، `full` یا `none`. |
+| `PRINT_DRY_RUN` | خاموش | با `1` خروجی به‌جای چاپگر در `print-agent/out/` ذخیره می‌شود. |
+| `PRINT_RECONNECT_MS` | `3000` | فاصلهٔ تلاش مجدد اتصال WebSocket (میلی‌ثانیه). |
 
 ## امکانات پنل ادمین
 
@@ -50,7 +62,7 @@ PrinterPOS-80  (USB001)
   }
   ```
   پاسخ موفق: `{ "ok": true, "jobId": "...", "station": "main" }`
-- `GET /api/print/status` (نیازمند توکن ادمین) — وضعیت فعال بودن توکن و لیست Agentهای متصل.
+- `GET /api/print/status` (نیازمند توکن ادمین) — خروجی شامل `tokenConfigured` و لیست `agents` متصل (`station`، `name`، `connectedAt`، `remote`).
 - `WS /api/print/agent?station=main` — هدر `Authorization: Bearer <PRINT_AGENT_TOKEN>`.
 
 ## راه‌اندازی کامل
@@ -87,7 +99,7 @@ npm start
 
 ## نکات عملیاتی
 
-- **CDN:** مسیر `/api/print/agent` زیر `/api/*` است که در PageRules فعلی از کش/CDN عبور نمی‌کند؛ اگر WebSocket توسط CDN قطع شد، باید Bypass برای `/api/*` و پشتیبانی Upgrade فعال باشد.
+- **CDN:** مسیر `/api/print/agent` زیر `/api/*` است که در PageRules فعلی از کش/CDN عبور نمی‌کند؛ در صورت استفاده از CDN، علاوه بر Bypass برای `/api/*` باید پشتیبانی WebSocket Upgrade هم برای این مسیر فعال باشد (در اتصال مستقیم به Hamravesh نیازی به تنظیم اضافه نیست).
 - **چند ایستگاه:** می‌توان چند Agent با `PRINT_STATION` متفاوت (مثلاً `kitchen` و `cashier`) اجرا کرد؛ فعلاً پنل ادمین همه را به `station=main` می‌فرستد. برای مسیردهی جداگانه، مقدار `station` در `src/shared/print/receipt.ts` یا فراخوانی‌ها را تغییر دهید.
 - **کاغذ:** عرض رستر ۵۷۶ نقطه معادل پرینتر ۸۰mm در ۲۰۳dpi است؛ برای پرینتر ۵۸mm باید `PAPER_WIDTH_DOTS` را روی ۳۸۴ تنظیم و فونت‌ها را متناسب کوچک کرد.
 - **داوری/تست:** با `PRINT_DRY_RUN=1` می‌توان بدون کاغذ خروجی ESC/POS را در `print-agent/out/` گرفت.
