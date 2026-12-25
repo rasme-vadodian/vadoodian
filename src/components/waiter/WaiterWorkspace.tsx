@@ -338,10 +338,10 @@ export const WaiterWorkspace: React.FC = () => {
   if (staffRole === 'barista') return <BaristaWorkspace />;
 
   return (
-    <div className="w-full max-w-md mx-auto min-h-screen flex flex-col bg-[#FFF8F4] relative overflow-hidden pb-24 select-none">
+    <div className="w-full max-w-md mx-auto min-h-screen flex flex-col bg-[#FFF8F4] relative overflow-hidden pb-40 select-none">
       {/* Top Header */}
       <header className="bg-[#002252] text-white px-4 pt-4 pb-4 border-b border-[#00377B] relative z-10 shadow-sm">
-        <div className="flex items-center justify-between mb-3">
+        <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <div className="w-9 h-9 rounded-full bg-[#00377B] border border-white/20 flex items-center justify-center text-white font-bold text-lg shadow-inner">
               <span className="material-symbols-outlined text-xl">restaurant_menu</span>
@@ -379,23 +379,6 @@ export const WaiterWorkspace: React.FC = () => {
             >
               <span className="material-symbols-outlined text-lg">graphic_eq</span>
             </button>
-          </div>
-        </div>
-
-        {/* Waiter Identity Strip */}
-        <div className="bg-white/10 backdrop-blur-md rounded-2xl p-3 border border-white/10 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-9 h-9 rounded-full bg-[#BD8655] border border-white/20 flex items-center justify-center text-white font-bold shrink-0">
-              <span className="material-symbols-outlined text-xl">person</span>
-            </div>
-            <div className="flex flex-col min-w-0">
-              <span className="font-bold text-lg leading-tight text-white truncate">
-                {activeWaiter ? activeWaiter.name : 'مهماندار'}
-              </span>
-              <span className="text-xs text-[#FFDCC1] truncate">
-                کد {activeWaiter ? toPersianDigits(activeWaiter.code) : '-'}
-              </span>
-            </div>
           </div>
         </div>
       </header>
@@ -878,8 +861,26 @@ export const WaiterWorkspace: React.FC = () => {
         </section>
       </main>
 
-      {/* Fixed Bottom Bar */}
-      <div className="fixed bottom-0 left-0 right-0 max-w-md mx-auto z-40 bg-white/95 backdrop-blur-md border-t border-[#EADBCE] px-3 py-2 grid grid-cols-3 items-center gap-2">
+      {/* Fixed Bottom Area */}
+      <div className="fixed bottom-0 left-0 right-0 max-w-md mx-auto z-40">
+        {/* Waiter Identity Strip */}
+        <div className="px-3 pb-2 bg-[#FFF8F4]/95 backdrop-blur-md">
+          <div className="rounded-2xl p-2.5 bg-[#002252] border border-[#00377B] flex items-center gap-2.5 shadow-sm">
+            <div className="w-9 h-9 rounded-full bg-[#BD8655] border border-white/20 flex items-center justify-center text-white font-bold shrink-0">
+              <span className="material-symbols-outlined text-xl">person</span>
+            </div>
+            <div className="flex flex-col min-w-0">
+              <span className="font-bold text-base leading-tight text-white truncate">
+                {activeWaiter ? activeWaiter.name : 'مهماندار'}
+              </span>
+              <span className="text-xs text-[#FFDCC1] truncate">
+                کد {activeWaiter ? toPersianDigits(activeWaiter.code) : '-'}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div className="bg-white/95 backdrop-blur-md border-t border-[#EADBCE] px-3 py-2 grid grid-cols-3 items-center gap-2">
         <button
           type="button"
           onClick={() => setWaiterProfileModalOpen(true)}
@@ -916,6 +917,7 @@ export const WaiterWorkspace: React.FC = () => {
           </div>
           <p className="text-[11px] font-bold whitespace-nowrap">خروج از شیفت</p>
         </button>
+        </div>
       </div>
     </div>
   );
