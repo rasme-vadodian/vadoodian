@@ -26,7 +26,7 @@ const statusLabel: Record<string, { label: string; className: string }> = {
   in_preparation: { label: 'در حال آماده‌سازی', className: 'bg-blue-50 text-blue-800 border-blue-200' },
   ready: { label: 'آماده سرو', className: 'bg-emerald-50 text-emerald-800 border-emerald-200' },
   delivered: { label: 'تحویل شده', className: 'bg-emerald-50 text-emerald-800 border-emerald-200' },
-  paid: { label: 'تسویه شده', className: 'bg-gray-100 text-gray-700 border-gray-200' },
+  paid: { label: 'بسته شده', className: 'bg-gray-100 text-gray-700 border-gray-200' },
   cancelled: { label: 'لغو شده', className: 'bg-red-50 text-red-700 border-red-200' },
 };
 
@@ -681,7 +681,7 @@ export const WaiterWorkspace: React.FC = () => {
                     // شروع و آماده اعلام کردن بر عهده باریستاست؛ تحویل از بخش فراخوانها ثبت میشود.
                     return null;
                   case 'delivered':
-                    return { label: 'تسویه و بستن فیش', next: 'paid' as const, icon: 'payments' };
+                    return { label: 'بستن فیش', next: 'paid' as const, icon: 'receipt_long' };
                   default:
                     return null;
                 }
