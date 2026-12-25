@@ -38,22 +38,6 @@ export const LandingPage: React.FC = () => {
           عمارت تاریخی، پذیرایی اصیل
         </p>
 
-        {/* مشتری */}
-        <div className="w-full bg-[#FAF2EC] border border-[#EADBCE] rounded-2xl p-5 mb-3 text-right">
-          <div className="flex items-center gap-2 mb-2">
-            <span className="material-symbols-outlined text-[#BD8655] text-2xl">qr_code_scanner</span>
-            <h2 className="text-xl font-bold text-[#002252]">مهمان عمارت هستید؟</h2>
-          </div>
-          <p className="text-sm text-[#6E6B67] leading-relaxed">
-            برای مشاهده منو، ثبت سفارش یا فراخوان مهماندار، QR روی میز خود را با دوربین
-            گوشی اسکن کنید. نیازی به ثبت‌نام یا رمز عبور نیست.
-          </p>
-          <div className="mt-3 flex items-center gap-2 text-xs font-bold text-[#835428] bg-white border border-dashed border-[#BD8655] rounded-xl px-3 py-2">
-            <span className="material-symbols-outlined text-base">info</span>
-            <span>لینک QR هر میز به شکل <span dir="ltr" className="font-mono">/t/…</span> است.</span>
-          </div>
-        </div>
-
         {/* مشاهده منو */}
         <button
           type="button"
