@@ -96,7 +96,7 @@ export const GlobalModeBar: React.FC = () => {
           className="bg-[#001A41] text-[#FFDCC1] border border-[#BD8655]/40 rounded-lg px-2.5 py-1 text-sm font-bold focus:outline-none focus:ring-1 focus:ring-[#BD8655] cursor-pointer"
         >
           <optgroup label="صفحات پنل مدیریت (ادمین)">
-            <option value="admin:live_tables">مانیتورینگ جامع سالن و میزهای زنده</option>
+            <option value="admin:live_tables">مانیتورینگ جامع سالن</option>
             <option value="admin:orders_list">فهرست سفارشات و فیش‌ها</option>
             <option value="admin:order_detail">سند جزئیات فاکتور #۸۸۴۲</option>
             <option value="admin:menu_management">مدیریت منو، دسته‌ها و میزها</option>

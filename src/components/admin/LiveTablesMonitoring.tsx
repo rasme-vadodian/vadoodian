@@ -105,7 +105,7 @@ export const LiveTablesMonitoring: React.FC = () => {
           </div>
           <div className="flex flex-col">
             <div className="flex items-center gap-2">
-              <span className="text-2xl font-bold text-[#002252]">مانیتورینگ جامع سالن و میزهای زنده</span>
+              <span className="text-2xl font-bold text-[#002252]">مانیتورینگ جامع سالن</span>
             </div>
           </div>
         </div>
