@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { Order } from '../../types';
+import { tehranDateKey, tehranMonthKey } from '../../shared/date';
 import { OrderEditModal } from './OrderEditModal';
 
 export const LiveTablesMonitoring: React.FC = () => {
@@ -59,12 +60,16 @@ export const LiveTablesMonitoring: React.FC = () => {
   const prepCount = orders.filter((o) => isPrepStatus(o.status)).length;
 
   const validOrders = orders.filter((o) => o.dbStatus !== 'cancelled');
-  const todayOrders = validOrders.filter((o) => {
-    if (!o.createdAt) return false;
-    return new Date(o.createdAt).toDateString() === new Date().toDateString();
-  }).length;
-  const monthOrdersCount = validOrders.length;
-  const monthSales = validOrders.reduce((sum, o) => sum + o.total, 0);
+  const todayKey = tehranDateKey(Date.now());
+  const currentMonthKey = tehranMonthKey(Date.now());
+  const todayOrders = validOrders.filter(
+    (o) => o.createdAt && tehranDateKey(o.createdAt) === todayKey
+  ).length;
+  const monthOrders = validOrders.filter(
+    (o) => o.createdAt && tehranMonthKey(o.createdAt) === currentMonthKey
+  );
+  const monthOrdersCount = monthOrders.length;
+  const monthSales = monthOrders.reduce((sum, o) => sum + o.total, 0);
   const inProgressCount = pendingCount + prepCount;
 
   return (

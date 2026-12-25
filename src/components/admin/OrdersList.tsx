@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { Order } from '../../types';
 import { printReceipt } from '../../shared/print/receipt';
+import { buildRecentDays, persianDayLabel, tehranDateKey } from '../../shared/date';
 import { OrderEditModal } from './OrderEditModal';
 
 export const OrdersList: React.FC = () => {
@@ -17,7 +18,11 @@ export const OrdersList: React.FC = () => {
     formatPrice
   } = useApp();
 
+  const recentDays = useMemo(() => buildRecentDays(7), []);
+  const todayKey = recentDays[0].key;
+
   const [activeFilter, setActiveFilter] = useState<'all' | 'pending' | 'delivered'>('all');
+  const [selectedDay, setSelectedDay] = useState<string>(todayKey);
   const [searchTerm, setSearchTerm] = useState('');
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [deletingOrderId, setDeletingOrderId] = useState<string | null>(null);
@@ -25,8 +30,14 @@ export const OrdersList: React.FC = () => {
   const [printingOrderId, setPrintingOrderId] = useState<string | null>(null);
   const [printingInvoice, setPrintingInvoice] = useState(false);
 
+  // Orders of the selected day (or all loaded days)
+  const dayFilteredOrders = orders.filter((order) => {
+    if (selectedDay === 'all') return true;
+    return Boolean(order.createdAt) && tehranDateKey(order.createdAt!) === selectedDay;
+  });
+
   // Filtered orders
-  const filteredOrders = orders.filter((order) => {
+  const filteredOrders = dayFilteredOrders.filter((order) => {
     const matchesFilter =
       activeFilter === 'all' ||
       (activeFilter === 'pending' &&
@@ -49,7 +60,7 @@ export const OrdersList: React.FC = () => {
     return matchesFilter && matchesSearch;
   });
 
-  const pendingCount = orders.filter(
+  const pendingCount = dayFilteredOrders.filter(
     (o) =>
       o.status === 'confirmed' ||
       o.status === 'preparing' ||
@@ -57,7 +68,18 @@ export const OrdersList: React.FC = () => {
       o.status === 'pending' ||
       o.status === 'in_preparation'
   ).length;
-  const deliveredCount = orders.filter((o) => o.status === 'delivered' || o.status === 'paid').length;
+  const deliveredCount = dayFilteredOrders.filter(
+    (o) => o.status === 'delivered' || o.status === 'paid'
+  ).length;
+
+  const selectedDayLabel =
+    selectedDay === 'all'
+      ? 'همه روزها'
+      : selectedDay === todayKey
+      ? 'امروز'
+      : persianDayLabel(selectedDay);
+  const isCustomDay =
+    selectedDay !== 'all' && !recentDays.some((day) => day.key === selectedDay);
 
   const handleRefresh = () => {
     setIsRefreshing(true);
@@ -138,7 +160,7 @@ export const OrdersList: React.FC = () => {
           >
             <span>همه فیش‌ها</span>
             <span className="inline-flex items-center justify-center bg-white/20 px-2 py-0.5 rounded-full text-xs font-mono">
-              {toPersianDigits(orders.length)}
+              {toPersianDigits(dayFilteredOrders.length)}
             </span>
           </button>
 
@@ -201,6 +223,62 @@ export const OrdersList: React.FC = () => {
             </span>
             <span>تازه‌سازی</span>
           </button>
+        </div>
+      </div>
+
+      {/* Daily Filter Bar */}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-white p-3.5 rounded-2xl shadow-xs border border-[#EADBCE]">
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 lg:pb-0">
+          <span className="material-symbols-outlined text-[#BD8655] text-xl shrink-0 ml-0.5">
+            calendar_month
+          </span>
+          <button
+            type="button"
+            onClick={() => setSelectedDay('all')}
+            className={`whitespace-nowrap px-3.5 py-1.5 rounded-full text-sm font-bold border transition-colors cursor-pointer ${
+              selectedDay === 'all'
+                ? 'bg-[#002252] text-white border-[#002252]'
+                : 'bg-[#FAF2EC] text-[#6E6B67] border-[#EADBCE] hover:bg-[#EADBCE]'
+            }`}
+          >
+            همه روزها
+          </button>
+          {recentDays.map((day) => (
+            <button
+              key={day.key}
+              type="button"
+              onClick={() => setSelectedDay(day.key)}
+              className={`whitespace-nowrap px-3.5 py-1.5 rounded-full text-sm font-bold border transition-colors cursor-pointer ${
+                selectedDay === day.key
+                  ? 'bg-[#002252] text-white border-[#002252]'
+                  : 'bg-[#FAF2EC] text-[#6E6B67] border-[#EADBCE] hover:bg-[#EADBCE]'
+              }`}
+            >
+              {day.label}
+            </button>
+          ))}
+          {isCustomDay && (
+            <span className="whitespace-nowrap px-3.5 py-1.5 rounded-full text-sm font-bold border bg-[#002252] text-white border-[#002252]">
+              {persianDayLabel(selectedDay)}
+            </span>
+          )}
+        </div>
+
+        <div className="flex items-center gap-2 shrink-0">
+          <label
+            htmlFor="orders-day-filter"
+            className="text-sm font-bold text-[#6E6B67] whitespace-nowrap"
+          >
+            انتخاب روز:
+          </label>
+          <input
+            id="orders-day-filter"
+            type="date"
+            value={selectedDay === 'all' ? '' : selectedDay}
+            max={todayKey}
+            onChange={(e) => setSelectedDay(e.target.value || 'all')}
+            className="bg-[#FAF2EC] text-[#002252] text-sm font-bold px-3 py-2 rounded-xl border border-[#EADBCE] outline-none focus:bg-white focus:border-[#002252] transition-colors"
+          />
         </div>
       </div>
 
@@ -341,7 +419,11 @@ export const OrdersList: React.FC = () => {
         {/* Footer Summary Strip */}
         <div className="px-4 py-3 bg-[#FAF2EC] flex flex-col sm:flex-row items-center justify-between text-[#6E6B67] text-sm gap-2 border-t border-[#EADBCE]">
           <div className="flex items-center gap-2 font-medium">
-            <span>نمایش {toPersianDigits(filteredOrders.length)} فیش از مجموع {toPersianDigits(orders.length)} سفارش ثبت‌شده امروز</span>
+            <span>
+              نمایش {toPersianDigits(filteredOrders.length)} فیش از مجموع{' '}
+              {toPersianDigits(dayFilteredOrders.length)} سفارش ثبت‌شده{' '}
+              {selectedDay === 'all' ? 'در بازه انتخابی' : `در ${selectedDayLabel}`}
+            </span>
             <span className="w-1 h-1 rounded-full bg-[#6E6B67]"></span>
             <span className="text-[#002252] font-bold">
               مجموع فاکتورهای نمایش‌یافته: {formatPrice(totalDisplayedPrice)} تومان

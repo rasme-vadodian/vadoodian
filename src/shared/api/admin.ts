@@ -12,6 +12,7 @@ import {
   type DbTable,
 } from './mappers';
 import { notifyOrdersChanged } from './realtime';
+import { tehranMonthKey } from '../date';
 
 /**
  * لایه داده ادمین.
@@ -28,13 +29,20 @@ export interface AdminBoard {
   staff: Waiter[];
 }
 
-function monthStartIso(): string {
+/**
+ * ابتدای بازه‌ای که سفارش‌های پنل مدیریت از آن خوانده می‌شوند:
+ * ابتدای ماه جاری یا ۷ روز اخیر (هرکدام قدیمی‌تر باشد) تا فیلتر روزانه
+ * حتی در روزهای اول ماه هم دیروز و روزهای اخیر را در دسترس داشته باشد.
+ */
+export function adminOrdersSinceIso(): string {
   const now = new Date();
-  return new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
+  const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+  const recentWeek = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+  return new Date(Math.min(monthStart.getTime(), recentWeek.getTime())).toISOString();
 }
 
 export async function fetchAdminBoard(): Promise<AdminBoard> {
-  const since = monthStartIso();
+  const since = adminOrdersSinceIso();
 
   const [ordersResult, itemsResult, staffResult, tablesResult, callsResult] =
     await Promise.all([
@@ -114,10 +122,12 @@ export async function fetchAdminBoard(): Promise<AdminBoard> {
 
   const tables = tableRows.map((table) => mapBoardTable(table, calls));
 
+  const currentMonthKey = tehranMonthKey(Date.now());
   const statsByStaff = new Map<string, { orders: number; sales: number }>();
   for (const order of ordersRows) {
     if (!order.waiter_id) continue;
     if (order.status === 'cancelled') continue;
+    if (tehranMonthKey(order.created_at) !== currentMonthKey) continue;
     const current = statsByStaff.get(order.waiter_id) ?? { orders: 0, sales: 0 };
     current.orders += 1;
     current.sales += order.total;

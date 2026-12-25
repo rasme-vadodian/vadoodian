@@ -8,6 +8,7 @@ import {
   setWaiterAvailability,
 } from '../../shared/api/waiter';
 import { subscribeToOrders } from '../../shared/api/realtime';
+import { buildRecentDays, tehranDateKey } from '../../shared/date';
 import {
   isAlertsMuted,
   playAlert,
@@ -30,43 +31,7 @@ const statusLabel: Record<string, { label: string; className: string }> = {
   cancelled: { label: 'لغو شده', className: 'bg-red-50 text-red-700 border-red-200' },
 };
 
-const TEHRAN_TIME_ZONE = 'Asia/Tehran';
 const LAST_ORDER_TABLE_KEY = 'vadoodian_waiter_last_order_table';
-
-/** کلید تاریخ محلی تهران به شکل YYYY-MM-DD */
-function tehranDateKey(input: string | number): string {
-  const date = new Date(input);
-  if (Number.isNaN(date.getTime())) return '';
-  const parts = new Intl.DateTimeFormat('en-US', {
-    timeZone: TEHRAN_TIME_ZONE,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).formatToParts(date);
-  const get = (type: string) => parts.find((part) => part.type === type)?.value ?? '';
-  return `${get('year')}-${get('month')}-${get('day')}`;
-}
-
-/** پنج روز اخیر (امروز و ۴ روز قبل) برای فیلتر سابقهٔ سفارش‌ها */
-function buildRecentDays() {
-  const now = Date.now();
-  return [0, 1, 2, 3, 4].map((offset) => {
-    const date = new Date(now - offset * 24 * 60 * 60 * 1000);
-    const key = tehranDateKey(date.getTime());
-    let label = 'امروز';
-    if (offset === 1) {
-      label = 'دیروز';
-    } else if (offset > 1) {
-      label = new Intl.DateTimeFormat('fa-IR', {
-        timeZone: TEHRAN_TIME_ZONE,
-        weekday: 'short',
-        day: 'numeric',
-        month: 'long',
-      }).format(date);
-    }
-    return { key, label, offset };
-  });
-}
 
 export const WaiterWorkspace: React.FC = () => {
   const {
