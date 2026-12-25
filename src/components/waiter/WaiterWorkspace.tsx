@@ -203,18 +203,22 @@ export const WaiterWorkspace: React.FC = () => {
     }
   };
 
-  const handleDelivered = async (delivery: DeliveryCall) => {
+  const deliverOrder = async (orderId: string, tableNumber: number) => {
     if (!token || busyDeliveryId) return;
-    setBusyDeliveryId(delivery.id);
+    setBusyDeliveryId(orderId);
     try {
-      await markDeliveryDelivered(token, delivery.orderId);
-      setDeliveries((prev) => prev.filter((item) => item.id !== delivery.id));
-      showToast('تحویل ثبت شد', `سفارش میز ${toPersianDigits(delivery.tableNumber)} تحویل داده شد.`);
+      await markDeliveryDelivered(token, orderId);
+      setDeliveries((prev) => prev.filter((item) => item.orderId !== orderId));
+      showToast('تحویل ثبت شد', `سفارش میز ${toPersianDigits(tableNumber)} تحویل داده شد.`);
     } catch (error) {
       showToast('خطا', error instanceof Error ? error.message : 'ثبت تحویل ناموفق بود.');
     } finally {
       setBusyDeliveryId(null);
     }
+  };
+
+  const handleDelivered = async (delivery: DeliveryCall) => {
+    await deliverOrder(delivery.orderId, delivery.tableNumber);
   };
 
   const recentDays = buildRecentDays();
@@ -232,8 +236,9 @@ export const WaiterWorkspace: React.FC = () => {
     return !stamp || tehranDateKey(stamp) === todayKey;
   });
 
+  // سفارش‌های تحویل‌شده به سابقه منتقل می‌شوند و در «سفارش‌های جاری» نمی‌مانند.
   const activeOrders = orders.filter(
-    (o) => o.dbStatus !== 'paid' && o.dbStatus !== 'cancelled'
+    (o) => !['paid', 'cancelled', 'delivered'].includes(o.dbStatus ?? o.status)
   );
 
   const filteredHistory =
@@ -606,11 +611,11 @@ export const WaiterWorkspace: React.FC = () => {
                   case 'confirmed':
                   case 'in_preparation':
                   case 'preparing':
-                  case 'ready':
-                    // شروع و آماده اعلام کردن بر عهده باریستاست؛ تحویل از بخش فراخوانها ثبت میشود.
                     return null;
+                  case 'ready':
+                    return { kind: 'deliver' as const, label: 'تحویل داده شد', icon: 'room_service' };
                   case 'delivered':
-                    return { label: 'بستن فیش', next: 'paid' as const, icon: 'receipt_long' };
+                    return { kind: 'close' as const, label: 'بستن فیش', icon: 'receipt_long' };
                   default:
                     return null;
                 }
@@ -673,8 +678,19 @@ export const WaiterWorkspace: React.FC = () => {
                     {nextAction ? (
                       <button
                         type="button"
-                        onClick={() => updateOrderStatus(order.id, nextAction.next)}
-                        className="py-2 rounded-xl bg-[#002252] text-white hover:bg-[#00377B] text-sm font-bold flex items-center justify-center gap-1 transition-all cursor-pointer"
+                        disabled={busyDeliveryId === order.id}
+                        onClick={() => {
+                          if (nextAction.kind === 'deliver') {
+                            void deliverOrder(order.id, order.tableNumber);
+                          } else {
+                            updateOrderStatus(order.id, 'paid');
+                          }
+                        }}
+                        className={`py-2 rounded-xl text-sm font-bold flex items-center justify-center gap-1 transition-all cursor-pointer disabled:opacity-60 ${
+                          nextAction.kind === 'deliver'
+                            ? 'bg-emerald-700 hover:bg-emerald-800 text-white'
+                            : 'bg-[#002252] text-white hover:bg-[#00377B]'
+                        }`}
                       >
                         <span className="material-symbols-outlined text-lg">{nextAction.icon}</span>
                         <span>{nextAction.label}</span>
@@ -784,6 +800,17 @@ export const WaiterWorkspace: React.FC = () => {
                       <span className="text-xs text-[#835428]">تومان</span>
                     </span>
                   </div>
+
+                  {order.dbStatus === 'delivered' && (
+                    <button
+                      type="button"
+                      onClick={() => updateOrderStatus(order.id, 'paid')}
+                      className="w-full py-2 rounded-xl bg-[#002252] text-white hover:bg-[#00377B] text-xs font-bold flex items-center justify-center gap-1 transition-all cursor-pointer"
+                    >
+                      <span className="material-symbols-outlined text-base">receipt_long</span>
+                      <span>بستن فیش</span>
+                    </button>
+                  )}
                 </div>
               );
             })
