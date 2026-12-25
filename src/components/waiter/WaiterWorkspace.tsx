@@ -871,10 +871,6 @@ export const WaiterWorkspace: React.FC = () => {
             <h3 className="font-bold text-base text-[#002252] leading-tight">انتخاب دستی میز و ثبت سفارش</h3>
           </div>
 
-          <p className="text-xs text-[#6E6B67]">
-            شماره میز را وارد کنید تا فرایند ثبت سفارش الکترونیک آغاز شود:
-          </p>
-
           <form onSubmit={handleManualTableSubmit} className="flex flex-col gap-3">
             <div className="relative w-full">
               <input
