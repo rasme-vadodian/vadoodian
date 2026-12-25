@@ -140,6 +140,7 @@ interface AppContextType {
   waiters: Waiter[];
   tables: TableItem[];
   orders: Order[];
+  historyOrders: Order[];
   calls: WaiterCall[];
 
   // Selections
@@ -247,6 +248,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [waiters, setWaiters] = useState<Waiter[]>([]);
   const [tables, setTables] = useState<TableItem[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
+  const [historyOrders, setHistoryOrders] = useState<Order[]>([]);
   const [calls, setCalls] = useState<WaiterCall[]>([]);
 
   const [selectedProductId, setSelectedProductId] = useState<string>('');
@@ -358,6 +360,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         setWaiterSession((prev) => prev ?? stored);
         if (state.calls) setCalls(state.calls);
         if (state.orders) setOrders(state.orders);
+        setHistoryOrders(state.historyOrders ?? []);
         if (state.tables) setTables(state.tables);
         if (state.stats) setWaiterStats(state.stats);
       })
@@ -412,6 +415,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         }
         setCalls(state.calls ?? []);
         setOrders(state.orders ?? []);
+        setHistoryOrders(state.historyOrders ?? []);
         setTables(state.tables ?? []);
         setWaiterStats(
           state.stats ?? { todayOrders: 0, monthOrders: 0, totalSales: 0 }
@@ -760,7 +764,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     acceptedCallIdRef.current = null;
     setWaiterSession(null);
     clearStoredWaiter();
+    try {
+      localStorage.removeItem('vadoodian_waiter_last_order_table');
+    } catch {
+      // دسترسی به localStorage در برخی مرورگرها محدود است.
+    }
     setOrders([]);
+    setHistoryOrders([]);
     setCalls([]);
     setTables([]);
     setWaiterStats({ todayOrders: 0, monthOrders: 0, totalSales: 0 });
@@ -1326,6 +1336,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     waiters,
     tables,
     orders,
+    historyOrders,
     calls,
     selectedProductId,
     setSelectedProductId,

@@ -158,7 +158,11 @@ export function mapCall(row: DbCall): WaiterCall {
       : 'call_waiter';
 
   const status: WaiterCall['status'] =
-    row.status === 'pending' ? 'pending' : row.status === 'seen' ? 'accepted' : 'resolved';
+    row.status === 'pending'
+      ? 'pending'
+      : row.status === 'seen' || row.status === 'accepted'
+      ? 'accepted'
+      : 'resolved';
 
   return {
     id: row.id,

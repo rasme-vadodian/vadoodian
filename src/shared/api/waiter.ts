@@ -49,7 +49,30 @@ export interface WaiterState {
   tables?: TableItem[];
   calls?: WaiterCall[];
   orders?: Order[];
+  /** سفارش‌های تکمیل‌شدهٔ همین ویتر در ۵ روز اخیر */
+  historyOrders?: Order[];
   stats?: { todayOrders: number; monthOrders: number; totalSales: number };
+}
+
+interface RawOrderRow {
+  id: string;
+  number: number;
+  status: string;
+  subtotal: number;
+  tax: number;
+  serviceFee: number;
+  total: number;
+  note?: string | null;
+  createdAt: string;
+  tableNumber: number;
+  waiterName: string;
+  waiterCode: string;
+  items: Array<{
+    name: string;
+    quantity: number;
+    unitPrice: number;
+    ingredients?: string | null;
+  }>;
 }
 
 interface RawWaiterState {
@@ -78,26 +101,8 @@ interface RawWaiterState {
     createdAt: string;
     note?: string | null;
   }>;
-  orders?: Array<{
-    id: string;
-    number: number;
-    status: string;
-    subtotal: number;
-    tax: number;
-    serviceFee: number;
-    total: number;
-    note?: string | null;
-    createdAt: string;
-    tableNumber: number;
-    waiterName: string;
-    waiterCode: string;
-    items: Array<{
-      name: string;
-      quantity: number;
-      unitPrice: number;
-      ingredients?: string | null;
-    }>;
-  }>;
+  orders?: RawOrderRow[];
+  historyOrders?: RawOrderRow[];
   stats?: { todayOrders: number; monthOrders: number; totalSales: number };
 }
 
@@ -224,6 +229,36 @@ export async function logoutWaiter(token: string): Promise<void> {
   }
 }
 
+function mapRawWaiterOrders(rows: RawOrderRow[] | undefined): Order[] {
+  return (rows ?? []).map((order) =>
+    mapOrder(
+      {
+        id: order.id,
+        number: order.number,
+        status: order.status,
+        subtotal: order.subtotal,
+        tax: order.tax,
+        service_fee: order.serviceFee,
+        total: order.total,
+        note: order.note ?? null,
+        created_at: order.createdAt,
+        table_id: '',
+        waiter_id: null,
+      },
+      order.items.map((item) => ({
+        order_id: order.id,
+        name: item.name,
+        unit_price: item.unitPrice,
+        quantity: item.quantity,
+        ingredients: item.ingredients,
+      })),
+      order.tableNumber,
+      order.waiterName,
+      order.waiterCode
+    )
+  );
+}
+
 export async function fetchWaiterState(token: string): Promise<WaiterState> {
   const { data, error } = await supabase.rpc('waiter_state', { p_token: token });
   if (error) throw new Error(error.message);
@@ -252,33 +287,8 @@ export async function fetchWaiterState(token: string): Promise<WaiterState> {
         : mapTableStatus(table.status),
   }));
 
-  const orders = (raw.orders ?? []).map((order) =>
-    mapOrder(
-      {
-        id: order.id,
-        number: order.number,
-        status: order.status,
-        subtotal: order.subtotal,
-        tax: order.tax,
-        service_fee: order.serviceFee,
-        total: order.total,
-        note: order.note ?? null,
-        created_at: order.createdAt,
-        table_id: '',
-        waiter_id: null,
-      },
-      order.items.map((item) => ({
-        order_id: order.id,
-        name: item.name,
-        unit_price: item.unitPrice,
-        quantity: item.quantity,
-        ingredients: item.ingredients,
-      })),
-      order.tableNumber,
-      order.waiterName,
-      order.waiterCode
-    )
-  );
+  const orders = mapRawWaiterOrders(raw.orders);
+  const historyOrders = mapRawWaiterOrders(raw.historyOrders);
 
   return {
     ok: true,
@@ -286,6 +296,7 @@ export async function fetchWaiterState(token: string): Promise<WaiterState> {
     tables,
     calls,
     orders,
+    historyOrders,
     stats: raw.stats,
   };
 }

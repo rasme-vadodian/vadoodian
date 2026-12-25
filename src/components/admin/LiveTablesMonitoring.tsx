@@ -247,7 +247,11 @@ export const LiveTablesMonitoring: React.FC = () => {
             return (
               <div
                 key={order.id}
-                className="bg-[#FAF2EC]/40 rounded-2xl p-5 border border-[#EADBCE] flex flex-col justify-between shadow-xs hover:shadow-md transition-all"
+                className={`rounded-2xl p-5 border flex flex-col justify-between shadow-xs hover:shadow-md transition-all ${
+                  isNew
+                    ? 'bg-[#FAF2EC]/40 border-[#EADBCE]'
+                    : 'bg-emerald-50/60 border-emerald-200'
+                }`}
               >
                 <div className="flex flex-col gap-3">
                   {/* Card Header */}

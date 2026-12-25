@@ -30,12 +30,51 @@ const statusLabel: Record<string, { label: string; className: string }> = {
   cancelled: { label: 'لغو شده', className: 'bg-red-50 text-red-700 border-red-200' },
 };
 
+const TEHRAN_TIME_ZONE = 'Asia/Tehran';
+const LAST_ORDER_TABLE_KEY = 'vadoodian_waiter_last_order_table';
+
+/** کلید تاریخ محلی تهران به شکل YYYY-MM-DD */
+function tehranDateKey(input: string | number): string {
+  const date = new Date(input);
+  if (Number.isNaN(date.getTime())) return '';
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: TEHRAN_TIME_ZONE,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(date);
+  const get = (type: string) => parts.find((part) => part.type === type)?.value ?? '';
+  return `${get('year')}-${get('month')}-${get('day')}`;
+}
+
+/** پنج روز اخیر (امروز و ۴ روز قبل) برای فیلتر سابقهٔ سفارش‌ها */
+function buildRecentDays() {
+  const now = Date.now();
+  return [0, 1, 2, 3, 4].map((offset) => {
+    const date = new Date(now - offset * 24 * 60 * 60 * 1000);
+    const key = tehranDateKey(date.getTime());
+    let label = 'امروز';
+    if (offset === 1) {
+      label = 'دیروز';
+    } else if (offset > 1) {
+      label = new Intl.DateTimeFormat('fa-IR', {
+        timeZone: TEHRAN_TIME_ZONE,
+        weekday: 'short',
+        day: 'numeric',
+        month: 'long',
+      }).format(date);
+    }
+    return { key, label, offset };
+  });
+}
+
 export const WaiterWorkspace: React.FC = () => {
   const {
     activeWaiter,
     waiterSession,
     calls,
     orders,
+    historyOrders,
     tables,
     acceptCall,
     resolveCall,
@@ -57,6 +96,16 @@ export const WaiterWorkspace: React.FC = () => {
   const [deliveries, setDeliveries] = useState<DeliveryCall[]>([]);
   const [busyDeliveryId, setBusyDeliveryId] = useState<string | null>(null);
   const [alertsMuted, setAlertsMutedState] = useState(false);
+  const [historyDay, setHistoryDay] = useState<string>('all');
+  const [lastOrderTable, setLastOrderTable] = useState<number | null>(() => {
+    try {
+      const saved = localStorage.getItem(LAST_ORDER_TABLE_KEY);
+      const num = saved ? parseInt(saved, 10) : NaN;
+      return Number.isFinite(num) ? num : null;
+    } catch {
+      return null;
+    }
+  });
 
   const token = waiterSession?.token;
 
@@ -203,14 +252,55 @@ export const WaiterWorkspace: React.FC = () => {
     }
   };
 
-  const pendingCalls = calls.filter((c) => c.status === 'pending');
+  const recentDays = buildRecentDays();
+  const todayKey = recentDays[0].key;
+
+  // فقط فراخوان‌های امروز و حل‌نشده در صفحه ویتر دیده می‌شوند.
+  const todaysCalls = calls.filter((call) => {
+    if (call.status === 'resolved') return false;
+    return !call.createdAt || tehranDateKey(call.createdAt) === todayKey;
+  });
+  const pendingCalls = todaysCalls.filter((c) => c.status === 'pending');
+
+  const todaysDeliveries = deliveries.filter((delivery) => {
+    const stamp = delivery.calledAt || delivery.readyAt || delivery.createdAt;
+    return !stamp || tehranDateKey(stamp) === todayKey;
+  });
+
   const activeOrders = orders.filter(
     (o) => o.dbStatus !== 'paid' && o.dbStatus !== 'cancelled'
   );
 
+  const filteredHistory =
+    historyDay === 'all'
+      ? historyOrders
+      : historyOrders.filter(
+          (order) => order.createdAt && tehranDateKey(order.createdAt) === historyDay
+        );
+
+  const canResumeLastOrder =
+    lastOrderTable !== null && tables.some((t) => t.id === lastOrderTable);
+
   const openOrderTaking = (tableNumber: number) => {
+    try {
+      localStorage.setItem(LAST_ORDER_TABLE_KEY, String(tableNumber));
+    } catch {
+      // اگر ذخیره‌سازی مرورگر در دسترس نبود، جریان عادی ادامه پیدا می‌کند.
+    }
+    setLastOrderTable(tableNumber);
     setSelectedTableForOrder(tableNumber);
     setWaiterView('waiter_ordering');
+  };
+
+  // اگر ویتر از صفحه سفارش خارج شد، از نوار پایین دوباره وارد همان میز می‌شود.
+  const handleResumeOrder = () => {
+    if (lastOrderTable !== null && tables.some((t) => t.id === lastOrderTable)) {
+      openOrderTaking(lastOrderTable);
+      return;
+    }
+    document
+      .getElementById('manual-table-order')
+      ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
   const handleManualTableSubmit = (e: React.FormEvent) => {
@@ -224,6 +314,15 @@ export const WaiterWorkspace: React.FC = () => {
   };
 
   const handleAccept = (callId: string) => {
+    const call = calls.find((item) => item.id === callId);
+    if (call) {
+      try {
+        localStorage.setItem(LAST_ORDER_TABLE_KEY, String(call.tableNumber));
+      } catch {
+        // نادیده گرفتن خطای دسترسی به localStorage
+      }
+      setLastOrderTable(call.tableNumber);
+    }
     setBusyCallId(callId);
     acceptCall(callId);
     window.setTimeout(() => setBusyCallId(null), 800);
@@ -407,16 +506,16 @@ export const WaiterWorkspace: React.FC = () => {
               <h3 className="font-bold text-lg text-[#002252] leading-tight">فراخوان تحویل سفارش</h3>
             </div>
             <span className="text-xs bg-emerald-100 text-emerald-800 px-2.5 py-0.5 rounded-full font-bold">
-              {toPersianDigits(deliveries.length)} آماده
+              {toPersianDigits(todaysDeliveries.length)} آماده
             </span>
           </div>
 
-          {deliveries.length === 0 ? (
+          {todaysDeliveries.length === 0 ? (
             <p className="text-center text-sm text-[#6E6B67] py-4 bg-white border border-[#EADBCE] rounded-2xl">
               سفارش آمادهای به شما اختصاص نیافته است.
             </p>
           ) : (
-            deliveries.map((delivery) => (
+            todaysDeliveries.map((delivery) => (
               <article
                 key={delivery.id}
                 className="rounded-2xl bg-white border border-emerald-300 p-4 shadow-xs space-y-3"
@@ -488,11 +587,11 @@ export const WaiterWorkspace: React.FC = () => {
               <h3 className="font-bold text-lg text-[#002252] leading-tight">درخواست‌های مهمانان</h3>
             </div>
             <span className="text-xs bg-[#FFDCC1] text-[#835428] px-2.5 py-0.5 rounded-full font-bold">
-              {toPersianDigits(calls.length)} درخواست
+              {toPersianDigits(todaysCalls.length)} درخواست
             </span>
           </div>
 
-          {calls.length === 0 ? (
+          {todaysCalls.length === 0 ? (
             <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-2xl flex items-center gap-3 text-emerald-900">
               <span className="material-symbols-outlined text-2xl text-emerald-600">check_circle</span>
               <div>
@@ -501,16 +600,24 @@ export const WaiterWorkspace: React.FC = () => {
               </div>
             </div>
           ) : (
-            calls.map((call) => (
+            todaysCalls.map((call) => (
               <div
                 key={call.id}
-                className={`rounded-2xl bg-white border p-3.5 shadow-xs space-y-3 ${
-                  call.status === 'pending' ? 'border-red-300' : 'border-[#EADBCE]'
+                className={`rounded-2xl border p-3.5 shadow-xs space-y-3 transition-colors ${
+                  call.status === 'pending'
+                    ? 'bg-red-50 border-2 border-red-500 shadow-red-100/60'
+                    : 'bg-amber-50/60 border-amber-300'
                 }`}
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-center gap-2.5">
-                    <div className="px-3 py-1.5 rounded-xl bg-red-100 border border-red-200 text-red-800 flex items-baseline gap-1">
+                    <div
+                      className={`px-3 py-1.5 rounded-xl flex items-baseline gap-1 border ${
+                        call.status === 'pending'
+                          ? 'bg-red-600 border-red-700 text-white'
+                          : 'bg-amber-100 border-amber-300 text-amber-900'
+                      }`}
+                    >
                       <span className="text-xs font-medium">میز</span>
                       <span className="text-xl font-bold font-mono leading-none">
                         {toPersianDigits(call.tableNumber)}
@@ -534,13 +641,16 @@ export const WaiterWorkspace: React.FC = () => {
                   </div>
 
                   <span
-                    className={`text-[11px] px-2 py-0.5 rounded-full border font-bold shrink-0 ${
+                    className={`text-[11px] px-2.5 py-1 rounded-full border font-bold shrink-0 flex items-center gap-1 ${
                       call.status === 'pending'
-                        ? 'bg-red-50 text-red-700 border-red-200'
-                        : 'bg-amber-50 text-amber-800 border-amber-200'
+                        ? 'bg-red-600 text-white border-red-700'
+                        : 'bg-amber-100 text-amber-900 border-amber-300'
                     }`}
                   >
-                    {call.status === 'pending' ? 'جدید' : 'در حال بررسی'}
+                    {call.status === 'pending' && (
+                      <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
+                    )}
+                    <span>{call.status === 'pending' ? 'فراخوان جدید' : 'در حال بررسی'}</span>
                   </span>
                 </div>
 
@@ -681,8 +791,107 @@ export const WaiterWorkspace: React.FC = () => {
           )}
         </section>
 
+        {/* Completed Orders History (last 5 days) */}
+        <section className="space-y-2.5">
+          <div className="flex items-center justify-between px-1">
+            <div className="flex items-center gap-2">
+              <span className="material-symbols-outlined text-[#BD8655] text-xl">history</span>
+              <h3 className="font-bold text-lg text-[#002252] leading-tight">
+                سفارش‌های انجام‌شدهٔ اخیر
+              </h3>
+            </div>
+            <span className="text-xs bg-[#FFDCC1] text-[#835428] px-2.5 py-0.5 rounded-full font-bold">
+              {toPersianDigits(filteredHistory.length)} فیش
+            </span>
+          </div>
+
+          <div className="flex gap-1.5 overflow-x-auto pb-1 no-scrollbar">
+            <button
+              type="button"
+              onClick={() => setHistoryDay('all')}
+              className={`whitespace-nowrap px-3 py-1.5 rounded-full text-xs font-bold border transition-colors cursor-pointer ${
+                historyDay === 'all'
+                  ? 'bg-[#002252] text-white border-[#002252]'
+                  : 'bg-white text-[#6E6B67] border-[#EADBCE] hover:bg-[#FAF2EC]'
+              }`}
+            >
+              ۵ روز اخیر
+            </button>
+            {recentDays.map((day) => (
+              <button
+                key={day.key}
+                type="button"
+                onClick={() => setHistoryDay(day.key)}
+                className={`whitespace-nowrap px-3 py-1.5 rounded-full text-xs font-bold border transition-colors cursor-pointer ${
+                  historyDay === day.key
+                    ? 'bg-[#002252] text-white border-[#002252]'
+                    : 'bg-white text-[#6E6B67] border-[#EADBCE] hover:bg-[#FAF2EC]'
+                }`}
+              >
+                {day.label}
+              </button>
+            ))}
+          </div>
+
+          {filteredHistory.length === 0 ? (
+            <p className="text-center text-sm text-[#6E6B67] py-4 bg-white border border-[#EADBCE] rounded-2xl">
+              سفارش انجام‌شده‌ای در این بازه ثبت نشده است.
+            </p>
+          ) : (
+            filteredHistory.map((order) => {
+              const meta = statusLabel[order.dbStatus ?? order.status] ?? statusLabel.delivered;
+              return (
+                <div
+                  key={order.id}
+                  className="rounded-2xl bg-white border border-[#EADBCE] shadow-xs p-3.5 space-y-2.5"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="px-2.5 py-1 rounded-xl bg-[#FAF2EC] border border-[#EADBCE] text-[#002252] font-bold text-sm font-mono shrink-0">
+                        میز {toPersianDigits(order.tableNumber)}
+                      </span>
+                      <div className="min-w-0">
+                        <h4 className="font-bold text-sm text-[#1E1B18] leading-tight truncate">
+                          فیش #{toPersianDigits(order.number ?? '-')}
+                        </h4>
+                        <span className="text-[11px] text-[#6E6B67]">
+                          {order.date} • {order.time}
+                        </span>
+                      </div>
+                    </div>
+                    <span
+                      className={`text-[11px] px-2 py-0.5 rounded-full border font-bold shrink-0 ${meta.className}`}
+                    >
+                      {meta.label}
+                    </span>
+                  </div>
+
+                  <div className="text-xs text-[#6E6B67] leading-relaxed break-words">
+                    {order.items
+                      .map((item) => `${item.name} ×${toPersianDigits(item.quantity)}`)
+                      .join(' • ')}
+                  </div>
+
+                  <div className="flex items-center justify-between border-t border-[#EADBCE] pt-2">
+                    <span className="text-xs text-[#6E6B67]">
+                      {toPersianDigits(order.items.length)} قلم
+                    </span>
+                    <span className="font-bold text-base text-[#002252]">
+                      {formatPrice(order.total)}{' '}
+                      <span className="text-xs text-[#835428]">تومان</span>
+                    </span>
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </section>
+
         {/* Manual Table Order Section */}
-        <section className="rounded-2xl bg-white border border-[#EADBCE] shadow-xs p-4 space-y-3">
+        <section
+          id="manual-table-order"
+          className="rounded-2xl bg-white border border-[#EADBCE] shadow-xs p-4 space-y-3"
+        >
           <div className="flex items-center gap-2 border-b border-[#EADBCE] pb-2.5">
             <span className="w-8 h-8 rounded-xl bg-[#FAF2EC] text-[#002252] flex items-center justify-center">
               <span className="material-symbols-outlined text-lg">table_restaurant</span>
@@ -721,7 +930,7 @@ export const WaiterWorkspace: React.FC = () => {
       </main>
 
       {/* Fixed Bottom Bar */}
-      <div className="fixed bottom-0 left-0 right-0 max-w-md mx-auto z-40 bg-white/95 backdrop-blur-md border-t border-[#EADBCE] px-4 py-2 flex items-center justify-center gap-8">
+      <div className="fixed bottom-0 left-0 right-0 max-w-md mx-auto z-40 bg-white/95 backdrop-blur-md border-t border-[#EADBCE] px-3 py-2 grid grid-cols-3 items-center gap-2">
         <button
           type="button"
           onClick={() => setWaiterProfileModalOpen(true)}
@@ -730,7 +939,22 @@ export const WaiterWorkspace: React.FC = () => {
           <div className="w-8 h-8 rounded-full bg-[#FAF2EC] flex items-center justify-center text-[#00377B]">
             <span className="material-symbols-outlined text-xl">person</span>
           </div>
-          <p className="text-[11px] font-bold">پروفایل و عملکرد</p>
+          <p className="text-[11px] font-bold whitespace-nowrap">پروفایل و عملکرد</p>
+        </button>
+
+        <button
+          type="button"
+          onClick={handleResumeOrder}
+          className="flex flex-col items-center gap-0.5 text-white cursor-pointer hover:opacity-90 transition-opacity"
+        >
+          <div className="h-8 px-4 rounded-full bg-[#002252] flex items-center justify-center text-white shadow-sm">
+            <span className="material-symbols-outlined text-lg">restaurant_menu</span>
+          </div>
+          <p className="text-[11px] font-bold whitespace-nowrap text-[#002252]">
+            {canResumeLastOrder
+              ? `سفارش میز ${toPersianDigits(lastOrderTable ?? '')}`
+              : 'ثبت سفارش'}
+          </p>
         </button>
 
         <button
@@ -741,7 +965,7 @@ export const WaiterWorkspace: React.FC = () => {
           <div className="w-8 h-8 rounded-full bg-red-50 flex items-center justify-center text-red-700">
             <span className="material-symbols-outlined text-xl">logout</span>
           </div>
-          <p className="text-[11px] font-bold">خروج از شیفت</p>
+          <p className="text-[11px] font-bold whitespace-nowrap">خروج از شیفت</p>
         </button>
       </div>
     </div>

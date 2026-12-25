@@ -204,7 +204,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
         </header>
 
         {/* Scrollable Main Content */}
-        <main className="flex-1 overflow-y-auto px-6 py-6">
+        <main className="relative flex-1 overflow-y-auto px-6 py-6">
           {children}
         </main>
       </div>
