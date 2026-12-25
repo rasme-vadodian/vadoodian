@@ -715,9 +715,11 @@ export const WaiterWorkspace: React.FC = () => {
                         <span>{nextAction.label}</span>
                       </button>
                     ) : (
-                      <span className="py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm font-bold flex items-center justify-center gap-1">
-                        <span className="material-symbols-outlined text-lg">check_circle</span>
-                        <span>پایان یافته</span>
+                      <span className={`py-2 rounded-xl border text-sm font-bold flex items-center justify-center gap-1 ${meta.className}`}>
+                        <span className="material-symbols-outlined text-lg">
+                          {order.dbStatus === 'ready' ? 'room_service' : 'hourglass_top'}
+                        </span>
+                        <span>{meta.label}</span>
                       </span>
                     )}
                   </div>
