@@ -207,9 +207,35 @@ const AppContext = createContext<AppContextType | undefined>(undefined);
 
 const INITIAL_ROUTE = parseRoute(window.location.pathname);
 
+/** نقش اولیه را هم‌زمان با اولین رندر از مسیر فعلی تعیین می‌کند تا صفحهٔ اشتباه فلش نزند. */
+const initialModeForRoute = (route: Route): AppMode => {
+  switch (route.name) {
+    case 'menu':
+      return 'menu';
+    case 'customer':
+      return 'customer';
+    case 'waiter-login':
+    case 'waiter-workspace':
+    case 'waiter-order':
+      return 'waiter';
+    case 'admin-login':
+    case 'admin-live':
+    case 'admin-orders':
+    case 'admin-order':
+    case 'admin-menu':
+    case 'admin-product':
+    case 'admin-staff':
+    case 'admin-site':
+    case 'admin-media':
+      return 'admin';
+    default:
+      return 'home';
+  }
+};
+
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [route, setRoute] = useState<Route>(INITIAL_ROUTE);
-  const [mode, setModeState] = useState<AppMode>('home');
+  const [mode, setModeState] = useState<AppMode>(() => initialModeForRoute(INITIAL_ROUTE));
 
   // ادمین
   const [adminView, setAdminViewRaw] = useState<AdminView>('admin_login');
