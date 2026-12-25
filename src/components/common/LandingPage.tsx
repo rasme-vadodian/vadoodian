@@ -59,11 +59,6 @@ export const LandingPage: React.FC = () => {
           <span className="font-bold text-lg">ورود پرسنل و مدیر</span>
           <span className="text-xs text-white/70">باریستا و مهماندار با کد کاربری · مدیر با ایمیل و رمز</span>
         </button>
-
-        <p className="text-xs text-[#6E6B67] mt-8 leading-relaxed">
-          هر بخش فقط برای نقش خودش طراحی شده است؛ مهمان‌ها به پنل پرسنل و پرسنل به
-          منوی مهمان دسترسی ندارند.
-        </p>
       </div>
     </div>
   );
