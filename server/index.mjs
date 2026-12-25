@@ -24,6 +24,7 @@ if (!process.env.SUPABASE_URL && !process.env.SUPABASE_ANON_KEY) {
 }
 const distDir = path.join(projectRoot, 'dist');
 const port = Number(process.env.PORT || 8080);
+const PRINT_AGENT_TOKEN = String(process.env.PRINT_AGENT_TOKEN || '').trim();
 
 const app = express();
 app.disable('x-powered-by');
@@ -36,7 +37,7 @@ app.use((req, res, next) => {
 
 // ---------- سلامت سرویس ----------
 app.get('/api/healthz', (_req, res) => {
-  res.json({ ok: true, storage: isStorageConfigured() });
+  res.json({ ok: true, storage: isStorageConfigured(), print: Boolean(PRINT_AGENT_TOKEN) });
 });
 
 // ---------- احراز هویت ادمین برای APIهای داخلی ----------
@@ -136,7 +137,6 @@ async function requireAdmin(req, res, next) {
 }
 
 // ---------- چاپگر حرارتی (Print Agent) ----------
-const PRINT_AGENT_TOKEN = String(process.env.PRINT_AGENT_TOKEN || '').trim();
 const PRINT_ACK_TIMEOUT_MS = Math.max(
   3000,
   Number(process.env.PRINT_ACK_TIMEOUT_MS || 20000) || 20000
