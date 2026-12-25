@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { Order } from '../../types';
+import { printReceipt } from '../../shared/print/receipt';
 import { OrderEditModal } from './OrderEditModal';
 
 export const OrdersList: React.FC = () => {
@@ -21,6 +22,8 @@ export const OrdersList: React.FC = () => {
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [deletingOrderId, setDeletingOrderId] = useState<string | null>(null);
   const [editingOrder, setEditingOrder] = useState<Order | null>(null);
+  const [printingOrderId, setPrintingOrderId] = useState<string | null>(null);
+  const [printingInvoice, setPrintingInvoice] = useState(false);
 
   // Filtered orders
   const filteredOrders = orders.filter((order) => {
@@ -65,8 +68,40 @@ export const OrdersList: React.FC = () => {
     }, 600);
   };
 
-  const handleQuickPrint = (receiptNumber: number | string) => {
-    showToast('چاپ فیش حرارتی', `دستور چاپ فیش آشپزخانه برای سفارش #${receiptNumber} صادر شد.`);
+  const handleQuickPrint = async (order: Order) => {
+    if (printingOrderId) return;
+    const label = order.number != null ? `#${toPersianDigits(order.number)}` : '';
+    setPrintingOrderId(order.id);
+    showToast('ارسال به چاپگر', `فیش آشپزخانه ${label} در حال ارسال به چاپگر است...`);
+    try {
+      await printReceipt(order, 'kitchen');
+      showToast('چاپ فیش حرارتی', `فیش آشپزخانه ${label} با موفقیت به چاپگر ارسال شد.`);
+    } catch (error) {
+      showToast(
+        'خطا در چاپ فیش',
+        error instanceof Error ? error.message : 'ارسال فیش به چاپگر ناموفق بود.'
+      );
+    } finally {
+      setPrintingOrderId(null);
+    }
+  };
+
+  const handlePrintInvoice = async (order: Order) => {
+    if (printingInvoice) return;
+    setPrintingInvoice(true);
+    showToast('ارسال فاکتور', `فاکتور فروش #${toPersianDigits(order.number ?? order.id)} در حال ارسال به چاپگر است...`);
+    try {
+      await printReceipt(order, 'invoice');
+      showToast('چاپ فاکتور', `فاکتور فروش #${toPersianDigits(order.number ?? order.id)} با موفقیت چاپ شد.`);
+      setQuickInvoiceOrder(null);
+    } catch (error) {
+      showToast(
+        'خطا در چاپ فاکتور',
+        error instanceof Error ? error.message : 'ارسال فاکتور به چاپگر ناموفق بود.'
+      );
+    } finally {
+      setPrintingInvoice(false);
+    }
   };
 
   const handleDelete = async (order: Order) => {
@@ -259,11 +294,14 @@ export const OrdersList: React.FC = () => {
                           </button>
                           <button
                             type="button"
-                            onClick={() => handleQuickPrint(order.number ?? order.id)}
-                            className="p-1.5 rounded-lg text-[#BD8655] hover:bg-[#BD8655]/10 transition-colors cursor-pointer"
+                            onClick={() => void handleQuickPrint(order)}
+                            disabled={printingOrderId === order.id}
+                            className="p-1.5 rounded-lg text-[#BD8655] hover:bg-[#BD8655]/10 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-wait"
                             title="چاپ فیش آشپزخانه"
                           >
-                            <span className="material-symbols-outlined text-xl">print</span>
+                            <span className="material-symbols-outlined text-xl">
+                              {printingOrderId === order.id ? 'hourglass_top' : 'print'}
+                            </span>
                           </button>
                           <button
                             type="button"
@@ -395,14 +433,16 @@ export const OrdersList: React.FC = () => {
               </button>
               <button
                 type="button"
+                disabled={printingInvoice}
                 onClick={() => {
-                  showToast('چاپ فاکتور', `فاکتور رسمی فیش #${quickInvoiceOrder.id} جهت چاپ ارسال گردید.`);
-                  setQuickInvoiceOrder(null);
+                  void handlePrintInvoice(quickInvoiceOrder);
                 }}
-                className="flex items-center gap-1.5 px-5 py-2 rounded-xl bg-[#002252] text-white font-bold hover:bg-[#00377B] shadow-md transition-colors cursor-pointer"
+                className="flex items-center gap-1.5 px-5 py-2 rounded-xl bg-[#002252] text-white font-bold hover:bg-[#00377B] shadow-md transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-wait"
               >
-                <span className="material-symbols-outlined text-lg">print</span>
-                <span>چاپ رسمی فاکتور</span>
+                <span className="material-symbols-outlined text-lg">
+                  {printingInvoice ? 'hourglass_top' : 'print'}
+                </span>
+                <span>{printingInvoice ? 'در حال چاپ...' : 'چاپ رسمی فاکتور'}</span>
               </button>
             </div>
           </div>

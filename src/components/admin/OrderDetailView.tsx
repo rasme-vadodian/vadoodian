@@ -1,5 +1,6 @@
 ﻿import React from 'react';
 import { useApp } from '../../context/AppContext';
+import { printReceipt } from '../../shared/print/receipt';
 import { OrderEditModal } from './OrderEditModal';
 
 export const OrderDetailView: React.FC = () => {
@@ -17,6 +18,7 @@ export const OrderDetailView: React.FC = () => {
 
   const [isDeleting, setIsDeleting] = React.useState(false);
   const [isEditing, setIsEditing] = React.useState(false);
+  const [isPrinting, setIsPrinting] = React.useState(false);
   const order = orders.find((o) => o.id === selectedOrderId) || orders[0];
 
   if (!order) {
@@ -34,8 +36,22 @@ export const OrderDetailView: React.FC = () => {
     );
   }
 
-  const handlePrintThermal = () => {
-    showToast('چاپ فیش حرارتی', `فیش حرارتی سفارش #${order.number ?? '-'} به چاپگر مطبخ ارسال گردید.`);
+  const handlePrintThermal = async () => {
+    if (isPrinting) return;
+    const label = order.number != null ? `#${toPersianDigits(order.number)}` : '';
+    setIsPrinting(true);
+    showToast('ارسال به چاپگر', `فیش حرارتی ${label} در حال ارسال به چاپگر است...`);
+    try {
+      await printReceipt(order, 'kitchen');
+      showToast('چاپ فیش حرارتی', `فیش حرارتی سفارش ${label} با موفقیت چاپ شد.`);
+    } catch (error) {
+      showToast(
+        'خطا در چاپ فیش',
+        error instanceof Error ? error.message : 'ارسال فیش به چاپگر ناموفق بود.'
+      );
+    } finally {
+      setIsPrinting(false);
+    }
   };
 
   const handleCancel = () => {
@@ -107,11 +123,14 @@ export const OrderDetailView: React.FC = () => {
         <div className="flex items-center flex-wrap gap-2">
           <button
             type="button"
-            onClick={handlePrintThermal}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#002252] text-white hover:bg-[#00377B] shadow-sm transition-all font-bold cursor-pointer"
+            onClick={() => void handlePrintThermal()}
+            disabled={isPrinting}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#002252] text-white hover:bg-[#00377B] shadow-sm transition-all font-bold cursor-pointer disabled:opacity-50 disabled:cursor-wait"
           >
-            <span className="material-symbols-outlined text-xl text-[#F8BA84]">receipt_long</span>
-            <span>چاپ فیش حرارتی</span>
+            <span className="material-symbols-outlined text-xl text-[#F8BA84]">
+              {isPrinting ? 'hourglass_top' : 'receipt_long'}
+            </span>
+            <span>{isPrinting ? 'در حال چاپ...' : 'چاپ فیش حرارتی'}</span>
           </button>
 
           <button

@@ -1,0 +1,14 @@
+{
+  "name": "vadoodian-print-agent",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Print Agent for Vadoodian thermal receipt printer (Windows)",
+  "scripts": {
+    "start": "node index.mjs"
+  },
+  "dependencies": {
+    "dotenv": "^17.2.3",
+    "ws": "^8.22.0"
+  }
+}

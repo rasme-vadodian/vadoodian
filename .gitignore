@@ -9,3 +9,6 @@ coverage/
 # فقط کلیدهای عمومی لازم برای بیلد (anon key امن است)
 !.env.production
 backups/
+print-agent/out/
+print-agent/.env
+

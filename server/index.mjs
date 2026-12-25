@@ -3,9 +3,10 @@ import dotenv from 'dotenv';
 import express from 'express';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createHash, randomBytes } from 'node:crypto';
+import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import pg from 'pg';
+import { WebSocket, WebSocketServer } from 'ws';
 import {
   deleteObject,
   isStorageConfigured,
@@ -133,6 +134,157 @@ async function requireAdmin(req, res, next) {
     });
   }
 }
+
+// ---------- چاپگر حرارتی (Print Agent) ----------
+const PRINT_AGENT_TOKEN = String(process.env.PRINT_AGENT_TOKEN || '').trim();
+const PRINT_ACK_TIMEOUT_MS = Math.max(
+  3000,
+  Number(process.env.PRINT_ACK_TIMEOUT_MS || 20000) || 20000
+);
+/** agentهای متصل به تفکیک ایستگاه (پیش‌فرض: main) */
+const printAgents = new Map();
+/** درخواست‌های در انتظار پاسخ agent: jobId -> { resolve, timer } */
+const pendingPrintJobs = new Map();
+let printJobSeq = 0;
+
+function normalizePrintStation(value) {
+  const station = String(value || 'main').trim().toLowerCase();
+  return /^[a-z0-9_-]{1,32}$/.test(station) ? station : null;
+}
+
+function safeStringEqual(a, b) {
+  const left = Buffer.from(String(a || ''), 'utf8');
+  const right = Buffer.from(String(b || ''), 'utf8');
+  if (!left.length || left.length !== right.length) return false;
+  return timingSafeEqual(left, right);
+}
+
+function waitForPrintAck(jobId) {
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => {
+      pendingPrintJobs.delete(jobId);
+      resolve({ ok: false, message: 'چاپگر به درخواست چاپ پاسخ نداد (Timeout).' });
+    }, PRINT_ACK_TIMEOUT_MS);
+    pendingPrintJobs.set(jobId, { timer, resolve });
+  });
+}
+
+app.use('/api/print', express.json({ limit: '3mb' }));
+
+app.get('/api/print/status', requireAdmin, (_req, res) => {
+  const agents = [...printAgents.values()].map((agent) => ({
+    station: agent.station,
+    name: agent.name,
+    connectedAt: agent.connectedAt,
+    remote: agent.remote,
+  }));
+  res.json({
+    ok: true,
+    tokenConfigured: Boolean(PRINT_AGENT_TOKEN),
+    agents,
+  });
+});
+
+app.post('/api/print', requireAdmin, async (req, res) => {
+  if (!PRINT_AGENT_TOKEN) {
+    res.status(503).json({
+      ok: false,
+      message: 'سرویس چاپ روی سرور فعال نیست. متغیر PRINT_AGENT_TOKEN را تنظیم کنید.',
+    });
+    return;
+  }
+
+  const station = normalizePrintStation(req.body?.station);
+  if (!station) {
+    res.status(400).json({ ok: false, message: 'ایستگاه چاپ نامعتبر است.' });
+    return;
+  }
+
+  const raster = req.body?.raster;
+  const widthBytes = Number(raster?.widthBytes);
+  const height = Number(raster?.height);
+  const data = typeof raster?.data === 'string' ? raster.data : '';
+  if (
+    !Number.isInteger(widthBytes) ||
+    widthBytes < 8 ||
+    widthBytes > 128 ||
+    !Number.isInteger(height) ||
+    height < 1 ||
+    height > 4000
+  ) {
+    res.status(400).json({ ok: false, message: 'ابعاد تصویر فیش نامعتبر است.' });
+    return;
+  }
+
+  let bitmap;
+  try {
+    bitmap = Buffer.from(data, 'base64');
+  } catch {
+    bitmap = Buffer.alloc(0);
+  }
+  if (!bitmap.length || bitmap.length !== widthBytes * height) {
+    res.status(400).json({ ok: false, message: 'داده تصویر فیش نامعتبر است.' });
+    return;
+  }
+
+  const agent = printAgents.get(station);
+  if (!agent || agent.socket.readyState !== WebSocket.OPEN) {
+    res.status(503).json({
+      ok: false,
+      message: `چاپگر ایستگاه «${station}» متصل نیست. سرویس Print Agent را روی دستگاه متصل به پرینتر اجرا کنید.`,
+    });
+    return;
+  }
+
+  const jobId = `print-${Date.now().toString(36)}-${++printJobSeq}`;
+  const title = String(req.body?.title || 'رسید ودودیان').slice(0, 120);
+  const ackPromise = waitForPrintAck(jobId);
+
+  try {
+    agent.socket.send(
+      JSON.stringify({
+        type: 'print',
+        job: {
+          id: jobId,
+          title,
+          station,
+          raster: {
+            widthBytes,
+            height,
+            data: bitmap.toString('base64'),
+          },
+        },
+      }),
+      (error) => {
+        if (!error) return;
+        const pending = pendingPrintJobs.get(jobId);
+        if (!pending) return;
+        clearTimeout(pending.timer);
+        pendingPrintJobs.delete(jobId);
+        pending.resolve({ ok: false, message: 'ارسال فیش به چاپگر ناموفق بود.' });
+      }
+    );
+  } catch {
+    const pending = pendingPrintJobs.get(jobId);
+    if (pending) {
+      clearTimeout(pending.timer);
+      pendingPrintJobs.delete(jobId);
+    }
+    res.status(502).json({ ok: false, message: 'ارسال فیش به چاپگر ناموفق بود.' });
+    return;
+  }
+
+  const result = await ackPromise;
+  if (!result.ok) {
+    res.status(502).json({
+      ok: false,
+      message: result.message || 'چاپ فیش با خطا مواجه شد.',
+    });
+    return;
+  }
+
+  res.json({ ok: true, jobId, station });
+});
 
 // ---------- آپلود تصویر ----------
 const ALLOWED_UPLOAD_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
@@ -869,13 +1021,137 @@ app.use((req, res) => {
 const server = app.listen(port, '0.0.0.0', () => {
   console.log(`vadoodian server listening on :${port}`);
   console.log(`storage configured: ${isStorageConfigured() ? 'yes' : 'no'}`);
+  console.log(`print agent: ${PRINT_AGENT_TOKEN ? 'enabled' : 'disabled (PRINT_AGENT_TOKEN missing)'}`);
   void startPushListener();
 });
+
+// ---------- WebSocket Print Agent ----------
+const printWss = new WebSocketServer({ noServer: true });
+
+server.on('upgrade', (req, socket, head) => {
+  let url;
+  try {
+    url = new URL(req.url || '/', 'http://localhost');
+  } catch {
+    socket.destroy();
+    return;
+  }
+  if (url.pathname !== '/api/print/agent') {
+    socket.destroy();
+    return;
+  }
+
+  const authMatch = /^Bearer\s+(.+)$/i.exec(String(req.headers.authorization || ''));
+  const token = authMatch?.[1]?.trim() || url.searchParams.get('token') || '';
+  if (!PRINT_AGENT_TOKEN || !safeStringEqual(token, PRINT_AGENT_TOKEN)) {
+    socket.write(
+      'HTTP/1.1 401 Unauthorized\r\nConnection: close\r\nContent-Length: 0\r\n\r\n'
+    );
+    socket.destroy();
+    return;
+  }
+
+  const station = normalizePrintStation(url.searchParams.get('station'));
+  if (!station) {
+    socket.write(
+      'HTTP/1.1 400 Bad Request\r\nConnection: close\r\nContent-Length: 0\r\n\r\n'
+    );
+    socket.destroy();
+    return;
+  }
+
+  printWss.handleUpgrade(req, socket, head, (ws) => {
+    printWss.emit('connection', ws, req, station);
+  });
+});
+
+printWss.on('connection', (ws, req, station) => {
+  const previous = printAgents.get(station);
+  if (previous && previous.socket !== ws) {
+    try {
+      previous.socket.close(4001, 'replaced');
+    } catch {
+      // ignore
+    }
+  }
+
+  const agent = {
+    station,
+    socket: ws,
+    name: String(req.headers['user-agent'] || 'print-agent').slice(0, 120),
+    remote: req.socket.remoteAddress || '',
+    connectedAt: new Date().toISOString(),
+  };
+  printAgents.set(station, agent);
+  ws.isAlive = true;
+  console.log(`[print] agent connected: station=${station} remote=${agent.remote}`);
+
+  ws.send(
+    JSON.stringify({ type: 'ready', station, serverTime: new Date().toISOString() })
+  );
+
+  ws.on('pong', () => {
+    ws.isAlive = true;
+  });
+
+  ws.on('message', (raw) => {
+    let message;
+    try {
+      message = JSON.parse(raw.toString());
+    } catch {
+      return;
+    }
+    if (message?.type !== 'ack' || !message.id) return;
+    const pending = pendingPrintJobs.get(message.id);
+    if (!pending) return;
+    clearTimeout(pending.timer);
+    pendingPrintJobs.delete(message.id);
+    pending.resolve({
+      ok: message.ok === true,
+      message: message.error ? String(message.error).slice(0, 300) : '',
+    });
+  });
+
+  ws.on('close', () => {
+    if (printAgents.get(station)?.socket === ws) {
+      printAgents.delete(station);
+      console.log(`[print] agent disconnected: station=${station}`);
+    }
+  });
+
+  ws.on('error', (error) => {
+    console.warn(`[print] agent error (${station}):`, error?.message || error);
+  });
+});
+
+const printHeartbeat = setInterval(() => {
+  for (const agent of printAgents.values()) {
+    if (agent.socket.isAlive === false) {
+      agent.socket.terminate();
+      continue;
+    }
+    agent.socket.isAlive = false;
+    try {
+      agent.socket.ping();
+    } catch {
+      // ignore
+    }
+  }
+}, 30000);
 
 for (const signal of ['SIGINT', 'SIGTERM']) {
   process.on(signal, () => {
     shuttingDown = true;
     if (listenerRetry) clearTimeout(listenerRetry);
+    clearInterval(printHeartbeat);
+    for (const agent of printAgents.values()) {
+      try {
+        agent.socket.terminate();
+      } catch {
+        // ignore
+      }
+    }
+    printAgents.clear();
     server.close(() => {
       void listenerClient?.end().catch(() => undefined);
       void pool?.end();
