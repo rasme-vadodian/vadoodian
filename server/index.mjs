@@ -51,10 +51,82 @@ const SUPABASE_ANON_KEY = (
   process.env.VITE_SUPABASE_ANON_KEY ||
   ''
 ).trim();
+const SUPABASE_REST_URL = SUPABASE_AUTH_URL ? `${SUPABASE_AUTH_URL}/rest/v1` : '';
+
+/**
+ * درخواست به PostgREST سوپابیس با توکن کاربر (RLS ادمین اعمال می‌شود).
+ * برای جلوگیری از وابستگی APIهای سرور به اتصال مستقیم دیتابیس استفاده می‌شود.
+ */
+async function supabaseRest(path, options = {}) {
+  if (!SUPABASE_REST_URL || !SUPABASE_ANON_KEY) {
+    throw new Error('تنظیمات Supabase روی سرور کامل نیست.');
+  }
+  const { token, method = 'GET', body, headers = {} } = options;
+  const response = await fetch(`${SUPABASE_REST_URL}/${path}`, {
+    method,
+    headers: {
+      apikey: SUPABASE_ANON_KEY,
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      Accept: 'application/json',
+      ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+      ...headers,
+    },
+    body: body !== undefined ? JSON.stringify(body) : undefined,
+    signal: AbortSignal.timeout(15000),
+  });
+
+  const text = await response.text();
+  let payload = null;
+  if (text) {
+    try {
+      payload = JSON.parse(text);
+    } catch {
+      payload = null;
+    }
+  }
+
+  if (!response.ok) {
+    const message =
+      payload?.message ||
+      payload?.msg ||
+      payload?.error_description ||
+      payload?.hint ||
+      `خطای ${response.status} از سرویس داده`;
+    throw new Error(message);
+  }
+
+  return payload;
+}
+
+async function fetchAuthUserWithRetry(token) {
+  let lastError = null;
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      const authResponse = await fetch(`${SUPABASE_AUTH_URL}/auth/v1/user`, {
+        headers: {
+          apikey: SUPABASE_ANON_KEY,
+          Authorization: `Bearer ${token}`,
+        },
+        signal: AbortSignal.timeout(12000),
+      });
+
+      if (!authResponse.ok) {
+        return { ok: false, status: authResponse.status };
+      }
+
+      const user = await authResponse.json().catch(() => null);
+      if (!user?.id) return { ok: false, status: 401 };
+      return { ok: true, user };
+    } catch (error) {
+      lastError = error;
+    }
+  }
+  throw lastError || new Error('ارتباط با سرویس احراز هویت برقرار نشد.');
+}
 
 /**
  * توکن Supabase را اعتبارسنجی می‌کند و مطمئن می‌شود کاربر یک ادمین فعال است.
- * خروجی: { ok, status, message } یا { ok: true, staffId, userId }
+ * خروجی: { ok, status, message } یا { ok: true, staffId, userId, token }
  */
 async function verifyAdminRequest(req) {
   const header = String(req.headers.authorization || '');
@@ -77,14 +149,8 @@ async function verifyAdminRequest(req) {
   }
 
   const token = match[1].trim();
-  const authResponse = await fetch(`${SUPABASE_AUTH_URL}/auth/v1/user`, {
-    headers: {
-      apikey: SUPABASE_ANON_KEY,
-      Authorization: `Bearer ${token}`,
-    },
-  });
-
-  if (!authResponse.ok) {
+  const authResult = await fetchAuthUserWithRetry(token);
+  if (!authResult.ok) {
     return {
       ok: false,
       status: 401,
@@ -92,22 +158,39 @@ async function verifyAdminRequest(req) {
     };
   }
 
-  const user = await authResponse.json().catch(() => null);
-  if (!user?.id) {
-    return { ok: false, status: 401, message: 'نشست مدیریت معتبر نیست.' };
+  const user = authResult.user;
+  let isAdmin = null;
+  let restChecked = false;
+
+  // مسیر اصلی: بررسی نقش ادمین از طریق REST با RLS (بدون نیاز به اتصال مستقیم DB)
+  try {
+    const rows = await supabaseRest(
+      `staff?select=id&auth_user_id=eq.${encodeURIComponent(user.id)}&role=eq.admin&is_active=eq.true&limit=1`,
+      { token }
+    );
+    if (Array.isArray(rows)) {
+      restChecked = true;
+      isAdmin = rows.length > 0 ? { id: rows[0].id } : null;
+    }
+  } catch (restError) {
+    console.warn('[admin auth] rest check failed, trying db:', restError?.message || restError);
   }
 
-  const { rows } = await getPool().query(
-    `select id
-       from public.staff
-      where auth_user_id = $1
-        and role = 'admin'
-        and is_active = true
-      limit 1`,
-    [user.id]
-  );
+  // مسیر جایگزین: اتصال مستقیم دیتابیس (فقط اگر REST واقعاً خطا داده باشد)
+  if (!restChecked) {
+    const { rows } = await getPool().query(
+      `select id
+         from public.staff
+        where auth_user_id = $1
+          and role = 'admin'
+          and is_active = true
+        limit 1`,
+      [user.id]
+    );
+    isAdmin = rows.length > 0 ? { id: rows[0].id } : null;
+  }
 
-  if (!rows.length) {
+  if (!isAdmin?.id) {
     return {
       ok: false,
       status: 403,
@@ -115,7 +198,7 @@ async function verifyAdminRequest(req) {
     };
   }
 
-  return { ok: true, staffId: rows[0].id, userId: user.id };
+  return { ok: true, staffId: isAdmin.id, userId: user.id, token };
 }
 
 async function requireAdmin(req, res, next) {
@@ -378,29 +461,52 @@ app.post(
       uploadedKey = key;
 
       const digest = createHash('sha256').update(body).digest('hex');
-      const { rows } = await getPool().query(
-        `insert into public.media_assets
-           (object_key, public_url, size_bytes, mime_type, original_name, sha256, uploaded_by)
-         values ($1, $2, $3, $4, $5, $6, $7)
-         returning id, created_at`,
-        [
-          key,
-          url,
-          body.length,
-          contentType,
-          originalName || null,
-          digest,
-          req.admin?.staffId || null,
-        ]
-      );
+      const assetPayload = {
+        object_key: key,
+        public_url: url,
+        size_bytes: body.length,
+        mime_type: contentType,
+        original_name: originalName || null,
+        sha256: digest,
+        uploaded_by: req.admin?.staffId || null,
+      };
+
+      let inserted = null;
+      try {
+        const result = await supabaseRest('media_assets', {
+          method: 'POST',
+          token: req.admin.token,
+          body: assetPayload,
+          headers: { Prefer: 'return=representation' },
+        });
+        inserted = Array.isArray(result) ? result[0] : result;
+      } catch (restError) {
+        console.warn('[uploads] rest insert failed, trying db:', restError?.message || restError);
+        const { rows } = await getPool().query(
+          `insert into public.media_assets
+             (object_key, public_url, size_bytes, mime_type, original_name, sha256, uploaded_by)
+           values ($1, $2, $3, $4, $5, $6, $7)
+           returning id, created_at`,
+          [
+            key,
+            url,
+            body.length,
+            contentType,
+            originalName || null,
+            digest,
+            req.admin?.staffId || null,
+          ]
+        );
+        inserted = rows[0];
+      }
 
       res.status(201).json({
         ok: true,
         url,
         key,
         asset: {
-          id: rows[0].id,
-          createdAt: rows[0].created_at,
+          id: inserted?.id || null,
+          createdAt: inserted?.created_at || new Date().toISOString(),
           sizeBytes: body.length,
         },
       });
@@ -438,35 +544,46 @@ function mapMediaRow(row) {
   };
 }
 
-app.get('/api/media', requireAdmin, async (_req, res) => {
+app.get('/api/media', requireAdmin, async (req, res) => {
   try {
-    const { rows } = await getPool().query(`
-      select
-        m.id,
-        m.object_key,
-        m.public_url,
-        m.size_bytes,
-        m.mime_type,
-        m.original_name,
-        m.created_at,
-        coalesce(
-          (select array_agg(mi.name order by mi.name)
-             from public.menu_items mi
-            where mi.image_url = m.public_url),
-          '{}'
-        ) as products,
-        exists(
-          select 1 from public.site_settings ss
-           where ss.hero_image_url = m.public_url
-        ) or exists(
-          select 1 from public.hero_slides hs
-           where hs.image_url = m.public_url
-        ) as used_in_hero
-      from public.media_assets m
-      order by m.created_at desc
-    `);
+    const token = req.admin.token;
+    const [assets, menuItems, settingsRows, slides] = await Promise.all([
+      supabaseRest(
+        'media_assets?select=id,object_key,public_url,size_bytes,mime_type,original_name,created_at&order=created_at.desc',
+        { token }
+      ),
+      supabaseRest('menu_items?select=name,image_url&image_url=not.is.null', { token }),
+      supabaseRest('site_settings?select=hero_image_url&id=eq.1&limit=1', { token }),
+      supabaseRest('hero_slides?select=image_url', { token }),
+    ]);
 
-    const items = rows.map(mapMediaRow);
+    const productNamesByUrl = new Map();
+    for (const item of Array.isArray(menuItems) ? menuItems : []) {
+      const urlValue = String(item.image_url || '').trim();
+      if (!urlValue) continue;
+      const names = productNamesByUrl.get(urlValue) || [];
+      names.push(item.name);
+      productNamesByUrl.set(urlValue, names);
+    }
+
+    const heroUrls = new Set();
+    const heroImage = String(settingsRows?.[0]?.hero_image_url || '').trim();
+    if (heroImage) heroUrls.add(heroImage);
+    for (const slide of Array.isArray(slides) ? slides : []) {
+      const slideUrl = String(slide.image_url || '').trim();
+      if (slideUrl) heroUrls.add(slideUrl);
+    }
+
+    const items = (Array.isArray(assets) ? assets : []).map((row) => {
+      const publicUrl = String(row.public_url || '').trim();
+      const products = (productNamesByUrl.get(publicUrl) || []).slice().sort();
+      return mapMediaRow({
+        ...row,
+        products,
+        used_in_hero: heroUrls.has(publicUrl),
+      });
+    });
+
     const totalBytes = items.reduce((sum, item) => sum + item.sizeBytes, 0);
     const unused = items.filter(
       (item) => item.products.length === 0 && !item.usedInHero
@@ -498,7 +615,7 @@ const MEDIA_EXTENSION_MIME = {
   webp: 'image/webp',
 };
 
-app.post('/api/media/sync', requireAdmin, async (_req, res) => {
+app.post('/api/media/sync', requireAdmin, async (req, res) => {
   try {
     if (!isStorageConfigured()) {
       res.status(503).json({
@@ -509,11 +626,12 @@ app.post('/api/media/sync', requireAdmin, async (_req, res) => {
       return;
     }
 
+    const token = req.admin.token;
     const objects = await listObjects('site/');
-    const { rows: existingRows } = await getPool().query(
-      'select object_key from public.media_assets'
+    const existingRows = await supabaseRest('media_assets?select=object_key', { token });
+    const existingKeys = new Set(
+      (Array.isArray(existingRows) ? existingRows : []).map((row) => row.object_key)
     );
-    const existingKeys = new Set(existingRows.map((row) => row.object_key));
 
     const pending = [];
     let skipped = 0;
@@ -533,11 +651,11 @@ app.post('/api/media/sync', requireAdmin, async (_req, res) => {
       }
 
       pending.push({
-        key: object.key,
-        url: publicUrlForKey(object.key),
-        size: object.size,
-        mime: mimeType,
-        createdAt: object.lastModified || new Date().toISOString(),
+        object_key: object.key,
+        public_url: publicUrlForKey(object.key),
+        size_bytes: object.size,
+        mime_type: mimeType,
+        created_at: object.lastModified || new Date().toISOString(),
       });
     }
 
@@ -545,24 +663,15 @@ app.post('/api/media/sync', requireAdmin, async (_req, res) => {
     const CHUNK_SIZE = 50;
     for (let i = 0; i < pending.length; i += CHUNK_SIZE) {
       const chunk = pending.slice(i, i + CHUNK_SIZE);
-      const placeholders = [];
-      const params = [];
-      chunk.forEach((item, index) => {
-        const base = index * 5;
-        placeholders.push(
-          `($${base + 1}, $${base + 2}, $${base + 3}, $${base + 4}, $${base + 5})`
-        );
-        params.push(item.key, item.url, item.size, item.mime, item.createdAt);
+      const result = await supabaseRest('media_assets?on_conflict=object_key', {
+        method: 'POST',
+        token,
+        body: chunk,
+        headers: {
+          Prefer: 'resolution=ignore-duplicates,return=representation',
+        },
       });
-
-      const result = await getPool().query(
-        `insert into public.media_assets
-           (object_key, public_url, size_bytes, mime_type, created_at)
-         values ${placeholders.join(', ')}
-         on conflict (object_key) do nothing`,
-        params
-      );
-      added += result.rowCount || 0;
+      added += Array.isArray(result) ? result.length : 0;
     }
 
     res.json({
@@ -591,37 +700,36 @@ app.delete('/api/media/:id', requireAdmin, async (req, res) => {
       return;
     }
 
-    const { rows } = await getPool().query(
-      `select
-         m.id,
-         m.object_key,
-         m.public_url,
-         (select count(*)::int from public.menu_items mi
-           where mi.image_url = m.public_url) as product_count,
-         exists(
-           select 1 from public.site_settings ss
-            where ss.hero_image_url = m.public_url
-         ) or exists(
-           select 1 from public.hero_slides hs
-            where hs.image_url = m.public_url
-         ) as used_in_hero
-       from public.media_assets m
-       where m.id = $1`,
-      [id]
+    const token = req.admin.token;
+    const assetRows = await supabaseRest(
+      `media_assets?select=id,object_key,public_url&id=eq.${encodeURIComponent(id)}&limit=1`,
+      { token }
     );
-
-    if (!rows.length) {
+    if (!Array.isArray(assetRows) || !assetRows.length) {
       res.status(404).json({ ok: false, message: 'این فایل در کتابخانه پیدا نشد.' });
       return;
     }
 
-    const row = rows[0];
-    if (row.product_count > 0 || row.used_in_hero) {
+    const row = assetRows[0];
+    const publicUrl = String(row.public_url || '');
+    const encodedUrl = encodeURIComponent(publicUrl);
+    const [productRows, settingsRows, slideRows] = await Promise.all([
+      supabaseRest(`menu_items?select=id&image_url=eq.${encodedUrl}`, { token }),
+      supabaseRest('site_settings?select=hero_image_url&id=eq.1&limit=1', { token }),
+      supabaseRest(`hero_slides?select=id&image_url=eq.${encodedUrl}`, { token }),
+    ]);
+
+    const productCount = Array.isArray(productRows) ? productRows.length : 0;
+    const usedInHero =
+      String(settingsRows?.[0]?.hero_image_url || '').trim() === publicUrl.trim() ||
+      (Array.isArray(slideRows) && slideRows.length > 0);
+
+    if (productCount > 0 || usedInHero) {
       const places = [];
-      if (row.product_count > 0) {
-        places.push(`${toPersianDigits(row.product_count)} محصول`);
+      if (productCount > 0) {
+        places.push(`${toPersianDigits(productCount)} محصول`);
       }
-      if (row.used_in_hero) places.push('اسلایدر صفحهٔ اول منو');
+      if (usedInHero) places.push('اسلایدر صفحهٔ اول منو');
       res.status(409).json({
         ok: false,
         message: `این تصویر هنوز در ${places.join(' و ')} استفاده می‌شود؛ اول تصویر آن بخش را تغییر دهید.`,
@@ -630,7 +738,11 @@ app.delete('/api/media/:id', requireAdmin, async (req, res) => {
     }
 
     await deleteObject(row.object_key);
-    await getPool().query('delete from public.media_assets where id = $1', [id]);
+    await supabaseRest(`media_assets?id=eq.${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+      token,
+      headers: { Prefer: 'return=minimal' },
+    });
 
     res.json({ ok: true });
   } catch (error) {
