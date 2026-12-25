@@ -108,7 +108,7 @@ interface AppContextType {
   adminView: AdminView;
   setAdminView: (view: AdminView) => void;
   waiterView: WaiterView;
-  setWaiterView: (view: WaiterView) => void;
+  setWaiterView: (view: WaiterView, tableNumber?: number) => void;
   customerView: CustomerView;
   setCustomerView: (view: CustomerView) => void;
 
@@ -761,7 +761,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   // ---------- ویتر ----------
-  const setWaiterView = (view: WaiterView) => {
+  const setWaiterView = (view: WaiterView, tableNumber?: number) => {
     if (!waiterSession && view !== 'waiter_login') {
       showToast('دسترسی محدود', 'برای ورود به تبلت مهماندار ابتدا کد کاربری را وارد کنید.');
       navigate('/waiter/login');
@@ -772,7 +772,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (view === 'waiter_login') {
       navigate('/waiter/login');
     } else if (view === 'waiter_ordering') {
-      navigate(`/waiter/order/${selectedTableForOrder}`);
+      const targetTable = tableNumber ?? selectedTableForOrder;
+      if (tableNumber !== undefined) setSelectedTableForOrder(tableNumber);
+      navigate(`/waiter/order/${targetTable}`);
     } else {
       navigate('/waiter');
     }

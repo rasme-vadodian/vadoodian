@@ -289,7 +289,7 @@ export const WaiterWorkspace: React.FC = () => {
     }
     setLastOrderTable(tableNumber);
     setSelectedTableForOrder(tableNumber);
-    setWaiterView('waiter_ordering');
+    setWaiterView('waiter_ordering', tableNumber);
   };
 
   // اگر ویتر از صفحه سفارش خارج شد، از نوار پایین دوباره وارد همان میز می‌شود.
