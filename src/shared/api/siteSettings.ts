@@ -21,6 +21,7 @@ interface DbSiteSettings {
   service_phone_label: string | null;
   service_phone: string | null;
   service_icon: string | null;
+  instagram_url: string | null;
 }
 
 interface DbHeroSlide {
@@ -32,7 +33,7 @@ interface DbHeroSlide {
 }
 
 const FIELDS =
-  'hero_title,hero_subtitle,hero_image_url,hero_autoplay,hero_interval_seconds,service_title,service_description,service_phone_label,service_phone,service_icon';
+  'hero_title,hero_subtitle,hero_image_url,hero_autoplay,hero_interval_seconds,service_title,service_description,service_phone_label,service_phone,service_icon,instagram_url';
 
 function clampInterval(value: unknown): number {
   const numeric = Number(value);
@@ -71,6 +72,7 @@ function mapSettings(
       row.service_phone_label?.trim() || DEFAULT_SITE_SETTINGS.servicePhoneLabel,
     servicePhone: row.service_phone?.trim() || DEFAULT_SITE_SETTINGS.servicePhone,
     serviceIcon: row.service_icon?.trim() || DEFAULT_SITE_SETTINGS.serviceIcon,
+    instagramUrl: row.instagram_url?.trim() ?? DEFAULT_SITE_SETTINGS.instagramUrl,
   };
 }
 
@@ -127,6 +129,7 @@ export async function updateSiteSettings(settings: SiteSettings): Promise<void> 
       servicePhone: settings.servicePhone.trim(),
       serviceIcon:
         settings.serviceIcon.trim() || DEFAULT_SITE_SETTINGS.serviceIcon,
+      instagramUrl: settings.instagramUrl.trim(),
     },
   });
 

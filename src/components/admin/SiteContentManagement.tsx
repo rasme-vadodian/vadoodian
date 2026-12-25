@@ -1,13 +1,16 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { Instagram } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import type { HeroSlide, SiteSettings } from '../../types';
 import {
   HERO_SLIDER_LIMITS,
   SERVICE_ICON_OPTIONS,
+  SOCIAL_LINK_LIMITS,
   resolveHeroSlides,
 } from '../../data/siteSettings';
 import { uploadSiteImage } from '../../shared/api/uploads';
 import { toTelHref } from '../../shared/phone';
+import { normalizeInstagramUrl, toExternalHref } from '../../shared/url';
 import { MediaPickerModal } from './MediaPickerModal';
 import { HeroCarousel } from '../common/HeroCarousel';
 
@@ -167,8 +170,27 @@ export const SiteContentManagement: React.FC = () => {
       )
     );
 
+    const instagramUrl = normalizeInstagramUrl(draft.instagramUrl);
+    if (instagramUrl.length > SOCIAL_LINK_LIMITS.instagramMaxLength) {
+      showToast(
+        'لینک طولانی است',
+        `لینک اینستاگرام حداکثر ${toPersianDigits(
+          SOCIAL_LINK_LIMITS.instagramMaxLength
+        )} کاراکتر است.`
+      );
+      return;
+    }
+    if (instagramUrl && !toExternalHref(instagramUrl)) {
+      showToast(
+        'لینک نامعتبر',
+        'لینک اینستاگرام باید با http:// یا https:// شروع شود.'
+      );
+      return;
+    }
+
     const normalized: SiteSettings = {
       ...draft,
+      instagramUrl,
       heroIntervalSeconds: interval,
       heroSlides: draft.heroSlides.map((slide) => ({
         ...slide,
@@ -190,6 +212,9 @@ export const SiteContentManagement: React.FC = () => {
   const previewSlides = resolveHeroSlides(draft);
   const primarySlide = previewSlides[0];
   const telHref = toTelHref(draft.servicePhone);
+  const instagramHref = toExternalHref(
+    normalizeInstagramUrl(draft.instagramUrl)
+  );
   const atMaxSlides = draft.heroSlides.length >= HERO_SLIDER_LIMITS.maxSlides;
 
   return (
@@ -205,7 +230,8 @@ export const SiteContentManagement: React.FC = () => {
           <div>
             <h1 className="text-2xl font-bold text-[#002252]">مدیریت صفحهٔ اول منو</h1>
             <p className="text-sm text-[#6E6B67]">
-              اسلایدهای بنر معرفی، سرعت چرخش و کارت سفارش با مهماندار را ویرایش کنید.
+              اسلایدهای بنر معرفی، سرعت چرخش، کارت سفارش با مهماندار و لینک‌های
+              شبکه‌های اجتماعی را ویرایش کنید.
             </p>
           </div>
         </div>
@@ -649,6 +675,96 @@ export const SiteContentManagement: React.FC = () => {
                   );
                 })}
               </div>
+            </div>
+          </section>
+
+          {/* Social links */}
+          <section className="bg-white p-6 rounded-2xl shadow-xs border border-[#EADBCE] flex flex-col gap-5">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-[#EADBCE]">
+              <div className="flex items-center gap-2 text-[#002252]">
+                <span className="material-symbols-outlined text-2xl text-[#BD8655]">
+                  share
+                </span>
+                <h2 className="text-xl font-bold">شبکه‌های اجتماعی و لینک‌ها</h2>
+              </div>
+              <span className="text-xs text-[#6E6B67]">
+                نمایش در پنجرهٔ فراخوانی مهماندار
+              </span>
+            </div>
+
+            <div className="flex flex-col gap-2">
+              <div className="flex items-center justify-between gap-2">
+                <label
+                  htmlFor="instagram-url"
+                  className="flex items-center gap-2 text-base font-bold text-[#1E1B18]"
+                >
+                  <span className="w-8 h-8 rounded-lg bg-gradient-to-tr from-[#FED373] via-[#F15245] to-[#D92E7F] text-white flex items-center justify-center shadow-xs shrink-0">
+                    <Instagram className="w-4 h-4" />
+                  </span>
+                  <span>لینک صفحهٔ اینستاگرام</span>
+                </label>
+                <span className="text-xs text-[#6E6B67]">
+                  {toPersianDigits(draft.instagramUrl.length)} از{' '}
+                  {toPersianDigits(SOCIAL_LINK_LIMITS.instagramMaxLength)}{' '}
+                  کاراکتر
+                </span>
+              </div>
+
+              <input
+                id="instagram-url"
+                type="text"
+                value={draft.instagramUrl}
+                onChange={(event) =>
+                  update('instagramUrl', event.target.value)
+                }
+                maxLength={SOCIAL_LINK_LIMITS.instagramMaxLength}
+                dir="ltr"
+                placeholder="https://instagram.com/vadoodian"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF2EC] border border-[#EADBCE] text-base text-left font-mono text-[#1E1B18] outline-none focus:bg-white focus:border-[#002252] transition-all"
+              />
+
+              <div className="flex items-start gap-2 text-xs text-[#6E6B67] leading-relaxed">
+                <span className="material-symbols-outlined text-base text-[#BD8655] shrink-0">
+                  info
+                </span>
+                <span>
+                  آدرس کامل صفحه را وارد کنید؛ «@نام‌کاربری» یا
+                  «instagram.com/نام‌کاربری» هم پذیرفته می‌شود. اگر این فیلد
+                  خالی باشد، آیکون اینستاگرام به مشتری نمایش داده نمی‌شود.
+                </span>
+              </div>
+
+              {instagramHref && (
+                <div className="rounded-xl border border-[#EADBCE] bg-[#FAF2EC] p-3 flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <span className="w-9 h-9 rounded-full bg-gradient-to-tr from-[#FED373] via-[#F15245] to-[#D92E7F] text-white flex items-center justify-center shadow-xs shrink-0">
+                      <Instagram className="w-4 h-4" />
+                    </span>
+                    <div className="flex flex-col min-w-0">
+                      <span className="text-xs font-bold text-[#002252]">
+                        پیش‌نمایش لینک
+                      </span>
+                      <span
+                        dir="ltr"
+                        className="text-[11px] text-[#6E6B67] font-mono truncate max-w-[240px]"
+                      >
+                        {instagramHref}
+                      </span>
+                    </div>
+                  </div>
+                  <a
+                    href={instagramHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-3 py-1.5 rounded-lg bg-[#002252] hover:bg-[#00377B] text-white text-xs font-bold flex items-center gap-1.5 transition-colors"
+                  >
+                    <span className="material-symbols-outlined text-base">
+                      open_in_new
+                    </span>
+                    <span>مشاهده صفحه</span>
+                  </a>
+                </div>
+              )}
             </div>
           </section>
         </div>

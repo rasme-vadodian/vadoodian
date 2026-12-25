@@ -5,6 +5,7 @@ import { toTelHref } from '../../shared/phone';
 import { productImageUrl } from '../../shared/image';
 import { resolveHeroSlides } from '../../data/siteSettings';
 import { HeroCarousel } from '../common/HeroCarousel';
+import { WaiterSummonedModal } from './WaiterSummonedModal';
 
 export const CustomerMenu: React.FC = () => {
   const {
@@ -465,34 +466,12 @@ export const CustomerMenu: React.FC = () => {
       </aside>
 
       {/* Waiter Summoned Modal (Image 24) */}
-      {callWaiterModalOpen && (
-        <div
-          onClick={() => setCallWaiterModalOpen(false)}
-          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in"
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="bg-[#FFF8F4] w-full max-w-xs rounded-3xl p-6 border-2 border-[#BD8655] shadow-2xl flex flex-col items-center text-center gap-3 animate-in zoom-in-95 duration-200"
-          >
-            <div className="w-16 h-16 rounded-full bg-[#002252] text-[#FFDCC1] flex items-center justify-center shadow-inner">
-              <span className="material-symbols-outlined text-3xl">room_service</span>
-            </div>
-            <h3 className="text-2xl font-bold text-[#002252]">مهماندار فراخوانده شد</h3>
-            <p className="text-base text-[#6E6B67] leading-relaxed">
-              {customerCall
-                ? 'درخواست شما ثبت شده و در صف مهمانداران قرار دارد. به‌محض پذیرش، مهماندار بر سر میز حاضر می‌شود.'
-                : 'پیام شما ثبت شد. مهماندار عمارت ودودیان تا لحظاتی دیگر جهت ثبت سفارش بر سر میز شما حاضر خواهد شد.'}
-            </p>
-            <button
-              type="button"
-              onClick={() => setCallWaiterModalOpen(false)}
-              className="w-full mt-2 py-3 rounded-xl bg-[#BD8655] text-white font-bold text-lg active:scale-95 transition-all shadow-md cursor-pointer"
-            >
-              سپاسگزارم
-            </button>
-          </div>
-        </div>
-      )}
+      <WaiterSummonedModal
+        open={callWaiterModalOpen}
+        hasActiveCall={Boolean(customerCall)}
+        instagramUrl={siteSettings.instagramUrl}
+        onClose={() => setCallWaiterModalOpen(false)}
+      />
     </div>
   );
 };

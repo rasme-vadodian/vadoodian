@@ -28,7 +28,13 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   servicePhoneLabel: 'هماهنگی اختصاصی رویداد:',
   servicePhone: '۰۲۱-۳۳۹۰۰۰۰۰',
   serviceIcon: 'room_service',
+  instagramUrl: '',
 };
+
+/** محدودیت‌های لینک‌های شبکه‌های اجتماعی (هم‌راستا با اعتبارسنجی دیتابیس). */
+export const SOCIAL_LINK_LIMITS = {
+  instagramMaxLength: 500,
+} as const;
 
 /** آیکون‌های آماده برای کارت مهماندار. */
 export const SERVICE_ICON_OPTIONS = [

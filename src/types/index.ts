@@ -178,4 +178,6 @@ export interface SiteSettings {
   servicePhoneLabel: string;
   servicePhone: string;
   serviceIcon: string;
+  /** لینک صفحهٔ اینستاگرام؛ خالی یعنی آیکون نمایش داده نشود. */
+  instagramUrl: string;
 }

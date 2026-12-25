@@ -207,6 +207,10 @@ node scripts/db.mjs run supabase/migrations/0016_waiter_release_call.sql
 node scripts/db.mjs run supabase/migrations/0017_admin_update_order.sql
 node scripts/db.mjs run supabase/migrations/0018_waiter_daily_calls_history.sql
 node scripts/db.mjs run supabase/migrations/0019_waiter_state_active_statuses.sql
+node scripts/db.mjs run supabase/migrations/0020_waiter_active_orders_scope.sql
+node scripts/db.mjs run supabase/migrations/0021_admin_create_order.sql
+node scripts/db.mjs run supabase/migrations/0022_waiter_update_order.sql
+node scripts/db.mjs run supabase/migrations/0023_site_settings_instagram.sql
 ```
 
 ### گام ۴: تزریق داده‌های منو (Seed Data)
@@ -294,6 +298,8 @@ npm start
 | `0019_waiter_state_active_statuses.sql` | نمایش سفارش‌های `confirmed` و `preparing` در کارتابل ویتر |
 | `0020_waiter_active_orders_scope.sql` | محدودکردن سفارش‌های جاری/سابقه پنل ویتر و اصلاح ثبت تحویل |
 | `0021_admin_create_order.sql` | ثبت دستی فیش جدید توسط ادمین (`admin_create_order`) |
+| `0022_waiter_update_order.sql` | ویرایش اقلام فیش توسط ویتر قبل از بستن فیش (`waiter_update_order`) و افزودن `menuItemId` به `waiter_state` |
+| `0023_site_settings_instagram.sql` | افزودن لینک اینستاگرام به تنظیمات صفحه اول منو (`instagram_url`) |
 
 ---
 

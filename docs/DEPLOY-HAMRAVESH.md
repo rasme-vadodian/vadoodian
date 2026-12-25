@@ -117,7 +117,7 @@ PRINT_AGENT_TOKEN=
 
 ---
 
-## ۴. مایگریشن‌های دیتابیس (۰۰۰۱ تا ۰۰۱۹)
+## ۴. مایگریشن‌های دیتابیس (۰۰۰۱ تا ۰۰۲۳)
 
 مایگریشن‌ها را به ترتیب با `node scripts/db.mjs run <file>` اجرا کنید:
 
@@ -141,6 +141,10 @@ node scripts/db.mjs run supabase/migrations/0016_waiter_release_call.sql
 node scripts/db.mjs run supabase/migrations/0017_admin_update_order.sql
 node scripts/db.mjs run supabase/migrations/0018_waiter_daily_calls_history.sql
 node scripts/db.mjs run supabase/migrations/0019_waiter_state_active_statuses.sql
+node scripts/db.mjs run supabase/migrations/0020_waiter_active_orders_scope.sql
+node scripts/db.mjs run supabase/migrations/0021_admin_create_order.sql
+node scripts/db.mjs run supabase/migrations/0022_waiter_update_order.sql
+node scripts/db.mjs run supabase/migrations/0023_site_settings_instagram.sql
 ```
 
 سپس داده‌های اولیه و ادمین:
@@ -160,7 +164,7 @@ npm run admin:set-password -- admin@example.com "NewPassword123"
 - [ ] ساخت باکت در حساب `tahavadoodian` و ثبت `S3_*`
 - [ ] تنظیم `VAPID_*` و `PUSH_SEND_SECRET`
 - [ ] تنظیم `PRINT_AGENT_TOKEN` و اجرای Print Agent روی کامپیوتر صندوق
-- [ ] اجرای مایگریشن‌های ۰۰۰۱ تا ۰۰۱۹
+- [ ] اجرای مایگریشن‌های ۰۰۰۱ تا ۰۰۲۳
 - [ ] تست ورود ادمین (ایمیل/رمز) و ورود کد کاربری ویتر/باریستا
 - [ ] تست آپلود تصویر از پنل ادمین و دیدن تصویر در منوی مشتری
 - [ ] تست کتابخانه رسانه (همگام‌سازی باکت، جلوگیری از حذف تصویر در حال استفاده)

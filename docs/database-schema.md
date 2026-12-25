@@ -1,6 +1,6 @@
 # مستندات جامع معماری و اسکیمای پایگاه داده ودودیان
 
-> این سند مشخصات فنی کامل پایگاه داده PostgreSQL در سامانه Supabase را ارائه می‌دهد و وضعیت نهایی پس از اجرای مایگریشن‌های `0001` تا `0021` را توصیف می‌کند. این فایل برای راهنمایی دقیق مدل‌های هوش مصنوعی، کوئری‌نویسی و توسعه افزونه‌های جدید ایجاد شده است.
+> این سند مشخصات فنی کامل پایگاه داده PostgreSQL در سامانه Supabase را ارائه می‌دهد و وضعیت نهایی پس از اجرای مایگریشن‌های `0001` تا `0023` را توصیف می‌کند. این فایل برای راهنمایی دقیق مدل‌های هوش مصنوعی، کوئری‌نویسی و توسعه افزونه‌های جدید ایجاد شده است.
 
 ---
 
@@ -29,6 +29,8 @@
 | `0019_waiter_state_active_statuses.sql` | افزودن `confirmed`/`preparing` به سفارش‌های فعال `waiter_state` |
 | `0020_waiter_active_orders_scope.sql` | محدودکردن سفارش‌های جاری و سابقه به سفارش‌های امروز/چند روز اخیر خود ویتر |
 | `0021_admin_create_order.sql` | RPC `admin_create_order` برای ثبت دستی فیش توسط ادمین |
+| `0022_waiter_update_order.sql` | RPC `waiter_update_order` برای کم/زیاد کردن اقلام فیش توسط ویتر قبل از بستن و افزودن `menuItemId` به `waiter_state` |
+| `0023_site_settings_instagram.sql` | افزودن `instagram_url` به `site_settings` و به‌روزرسانی RPC `admin_save_site_settings` |
 
 ---
 
@@ -277,6 +279,7 @@
 | `service_phone_label` | `text` | - | `not null default 'هماهنگی اختصاصی رویداد:'` | برچسب تلفن |
 | `service_phone` | `text` | - | `not null default '۰۲۱-۳۳۹۰۰۰۰۰'` | شماره تماس |
 | `service_icon` | `text` | - | `not null default 'room_service'` | آیکون کارت خدمات |
+| `instagram_url` | `text` | - | `not null default ''` | لینک اینستاگرام (۰۰۲۳)؛ خالی یعنی آیکون نمایش داده نشود |
 | `updated_at` | `timestamptz` | - | `not null default now()` | زمان آخرین ویرایش |
 
 ---
@@ -444,6 +447,7 @@
 | `waiter_release_call` | `p_token text, p_call_id uuid` | بازگرداندن فراخوان پذیرفته‌نشده به `pending` هنگام خروج از صفحه سفارش |
 | `waiter_open_table` | `p_token text, p_table_number integer` | باز کردن دستی نشست برای میز |
 | `waiter_create_order` | `p_token text, p_table_number integer, p_items jsonb, p_note text default null` | استعلام قیمت از `menu_items`، محاسبه ۱۰٪ حق سرویس، ایجاد `orders` با وضعیت `confirmed` و `order_items`، بستن فراخوان‌های باز/پذیرفته‌شده میز |
+| `waiter_update_order` | `p_token text, p_order_id uuid, p_items jsonb` | ویرایش اقلام فیش توسط ویتر ثبت‌کننده یا ویتر اختصاص‌یافته تا قبل از بستن (`paid`/`cancelled` نه)؛ قیمت اقلام منو از دیتابیس، محدودیت اقلام سفارشی به اقلام قبلی همان فیش، بازمحاسبه ۱۰٪ حق سرویس و مجموع؛ وضعیت را تغییر نمی‌دهد |
 | `waiter_update_order_status` | `p_token text, p_order_id uuid, p_status text` | به‌روزرسانی وضعیت سفارش بر اساس قوانین تریگر |
 | `waiter_close_table` | `p_token text, p_table_number integer` | بستن نشست باز میز (`closed`) و آزادسازی میز (`free`) |
 | `waiter_deliveries` | `p_token text` | فهرست فراخوان‌های تحویل امروز اختصاص‌یافته به ویتر (سفارش‌های `ready`) |
