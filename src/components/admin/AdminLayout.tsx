@@ -143,11 +143,6 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
         <header className="h-16 border-b border-[#EADBCE] bg-white/90 backdrop-blur-md px-6 flex items-center justify-between shrink-0 z-20 shadow-xs">
           {/* Status & Clock */}
           <div className="flex items-center gap-4">
-            <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200">
-              <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
-              <span className="text-base font-semibold text-emerald-800 leading-none">سیستم برخط و متصل</span>
-            </div>
-            <div className="h-5 w-px bg-[#EADBCE] hidden sm:block"></div>
             <div className="hidden sm:flex items-center gap-2 text-[#6E6B67] text-lg">
               <span className="material-symbols-outlined text-xl text-[#BD8655]">calendar_today</span>
               <span>پنج‌شنبه ۲۴ آبان ۱۴۰۳</span>
