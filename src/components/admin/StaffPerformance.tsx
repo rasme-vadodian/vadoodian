@@ -178,8 +178,8 @@ export const StaffPerformance: React.FC = () => {
                 onChange={(e) => setShift(e.target.value)}
                 className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF2EC]/50 border border-[#EADBCE] text-base text-[#1E1B18] outline-none focus:bg-white focus:border-[#002252] transition-all font-bold"
               >
-                <option value="شیفت صبح (۰۸:۰۰ الی ۱۶:۰۰)">شیفت صبح (۰۸:۰۰ الی ۱۶:۰۰)</option>
-                <option value="شیفت عصر (۱۶:۰۰ الی ۲۴:۰۰)">شیفت عصر (۱۶:۰۰ الی ۲۴:۰۰)</option>
+                <option value="شیفت صبح (۰۸:۰۰ الی ۱۶:۰۰)">شیفت صبح</option>
+                <option value="شیفت عصر (۱۶:۰۰ الی ۲۴:۰۰)">شیفت عصر</option>
               </select>
             </div>
           </div>
@@ -264,7 +264,7 @@ export const StaffPerformance: React.FC = () => {
                     </td>
 
                     <td className="py-4 px-4 text-center text-sm text-[#6E6B67]">
-                      {waiter.shift.split(' ')[1] || waiter.shift}
+                      {waiter.shift.replace(/\s*\([^)]*\)\s*$/, '')}
                     </td>
 
                     <td className="py-4 px-4 text-center font-bold text-[#002252] text-2xl font-mono">

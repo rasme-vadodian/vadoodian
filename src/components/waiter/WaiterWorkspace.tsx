@@ -393,7 +393,7 @@ export const WaiterWorkspace: React.FC = () => {
                 {activeWaiter ? activeWaiter.name : 'مهماندار'}
               </span>
               <span className="text-xs text-[#FFDCC1] truncate">
-                کد {activeWaiter ? toPersianDigits(activeWaiter.code) : '-'} • {activeWaiter?.shift || 'شیفت فعال'}
+                کد {activeWaiter ? toPersianDigits(activeWaiter.code) : '-'}
               </span>
             </div>
           </div>

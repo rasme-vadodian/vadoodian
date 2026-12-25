@@ -58,7 +58,7 @@ export const WaiterProfileModal: React.FC = () => {
                     {activeWaiter ? activeWaiter.name : 'مهماندار'}
                   </span>
                   <div className="text-xs text-[#6E6B67] mt-0.5">
-                    کد پرسنلی: {activeWaiter ? toPersianDigits(activeWaiter.code) : '-'} • {activeWaiter?.shift || 'شیفت فعال'}
+                    کد پرسنلی: {activeWaiter ? toPersianDigits(activeWaiter.code) : '-'}
                   </div>
                 </div>
               </div>
