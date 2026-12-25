@@ -45,6 +45,7 @@ const CustomerGate: React.FC = () => {
     customerSession,
     retryCustomerSession,
     navigate,
+    menuLoading,
   } = useApp();
 
   if (customerError) {
@@ -73,7 +74,7 @@ const CustomerGate: React.FC = () => {
     );
   }
 
-  if (customerLoading || !customerSession) {
+  if (customerLoading || !customerSession || menuLoading) {
     return (
       <ScreenLoading
         label="در حال باز کردن میز..."
@@ -100,6 +101,7 @@ const MainAppContent: React.FC = () => {
     waiterAuthLoading,
     waiterSession,
     toast,
+    menuLoading,
   } = useApp();
 
   const content = (() => {
@@ -108,6 +110,14 @@ const MainAppContent: React.FC = () => {
     }
 
     if (mode === 'menu') {
+      if (menuLoading) {
+        return (
+          <ScreenLoading
+            label="در حال باز کردن منو..."
+            hint="لحظه‌ای صبر کنید؛ منوی دیجیتال در حال آماده‌سازی است"
+          />
+        );
+      }
       return <MenuPreview />;
     }
 

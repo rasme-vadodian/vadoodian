@@ -137,6 +137,7 @@ interface AppContextType {
   products: MenuItem[];
   categories: Category[];
   siteSettings: SiteSettings;
+  menuLoading: boolean;
   waiters: Waiter[];
   tables: TableItem[];
   orders: Order[];
@@ -271,6 +272,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [siteSettings, setSiteSettings] = useState<SiteSettings>(() => ({
     ...DEFAULT_SITE_SETTINGS,
   }));
+  // تا اولین پاسخ دیتابیس، محتوای پیش‌فرض/قدیمی به‌عنوان فلش نمایش داده نشود.
+  const [catalogLoaded, setCatalogLoaded] = useState(false);
+  const [siteSettingsLoaded, setSiteSettingsLoaded] = useState(false);
+  const menuLoading = !catalogLoaded || !siteSettingsLoaded;
   const [waiters, setWaiters] = useState<Waiter[]>([]);
   const [tables, setTables] = useState<TableItem[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
@@ -311,6 +316,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         'بارگذاری منو از دیتابیس ناموفق بود؛ داده محلی استفاده می‌شود.',
         error
       );
+    } finally {
+      setCatalogLoaded(true);
     }
   }, []);
 
@@ -327,6 +334,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         'بارگذاری تنظیمات صفحهٔ اول منو ناموفق بود؛ مقادیر پیش‌فرض استفاده می‌شود.',
         error
       );
+    } finally {
+      setSiteSettingsLoaded(true);
     }
   }, []);
 
@@ -1359,6 +1368,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     products,
     categories,
     siteSettings,
+    menuLoading,
     waiters,
     tables,
     orders,
