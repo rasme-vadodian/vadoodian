@@ -188,7 +188,7 @@ export const MenuManagement: React.FC = () => {
             }`}
           >
             <span className="w-2 h-2 rounded-full bg-[#F8BA84]"></span>
-            <span>همه اقلام</span>
+            <span>همه</span>
             <span className="bg-white/20 px-2 py-0.5 rounded-full text-xs font-mono">
               {toPersianDigits(products.length)}
             </span>
