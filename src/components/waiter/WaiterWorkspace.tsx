@@ -397,25 +397,6 @@ export const WaiterWorkspace: React.FC = () => {
               </span>
             </div>
           </div>
-
-          <div className="flex items-center gap-1 shrink-0">
-            <button
-              type="button"
-              onClick={() => setWaiterProfileModalOpen(true)}
-              className="px-2.5 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 text-white text-xs font-bold flex items-center gap-1 transition-all cursor-pointer active:scale-95"
-            >
-              <span className="material-symbols-outlined text-base text-[#F8BA84]">analytics</span>
-              <span>عملکرد</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => void logoutWaiter()}
-              className="px-2.5 py-1.5 rounded-xl bg-red-500/80 hover:bg-red-600 border border-white/20 text-white text-xs font-bold flex items-center gap-1 transition-all cursor-pointer active:scale-95"
-              title="خروج از حساب"
-            >
-              <span className="material-symbols-outlined text-base">logout</span>
-            </button>
-          </div>
         </div>
       </header>
 
