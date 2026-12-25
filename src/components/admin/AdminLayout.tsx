@@ -1,5 +1,6 @@
 import React from 'react';
 import { useApp, AdminView } from '../../context/AppContext';
+import { OrderCreateModal } from './OrderCreateModal';
 
 interface AdminLayoutProps {
   children: React.ReactNode;
@@ -19,6 +20,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
     showToast,
   } = useApp();
   const [menuPreviewOpen, setMenuPreviewOpen] = React.useState(false);
+  const [createOrderOpen, setCreateOrderOpen] = React.useState(false);
   const previewMenuRef = React.useRef<HTMLDivElement>(null);
 
   React.useEffect(() => {
@@ -209,6 +211,16 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
 
             <button
               type="button"
+              onClick={() => setCreateOrderOpen(true)}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#BD8655] hover:bg-[#9A6A3F] text-white text-base font-bold transition-colors cursor-pointer shadow-xs"
+              title="ثبت دستی فیش جدید"
+            >
+              <span className="material-symbols-outlined text-lg">receipt_long</span>
+              <span>افزودن فیش</span>
+            </button>
+
+            <button
+              type="button"
               onClick={() => openProduct('')}
               className="hidden lg:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#F4ECE6] hover:bg-[#EADBCE] text-[#002252] text-base font-bold transition-colors cursor-pointer"
             >
@@ -223,6 +235,8 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
           {children}
         </main>
       </div>
+
+      {createOrderOpen && <OrderCreateModal onClose={() => setCreateOrderOpen(false)} />}
     </div>
   );
 };

@@ -53,12 +53,14 @@ import {
 import {
   addTable as addTableRpc,
   createAdminCall,
+  createAdminOrder as createAdminOrderRpc,
   deactivateWaiter,
   deleteAdminOrder,
   deleteTable as deleteTableRpc,
   fetchAdminBoard,
   updateAdminOrder,
   updateAdminOrderStatus,
+  type CreateAdminOrderInput,
   type UpdateAdminOrderInput,
 } from '../shared/api/admin';
 import { mapCall, mapOrder, mapOrderStatus } from '../shared/api/mappers';
@@ -187,6 +189,7 @@ interface AppContextType {
   releaseAcceptedCall: () => void;
 
   createOrder: (order: Omit<Order, 'id'> & { id?: string }) => Promise<Order | null>;
+  createAdminOrder: (input: CreateAdminOrderInput) => Promise<boolean>;
   cancelOrder: (orderId: string) => void;
   deleteOrder: (orderId: string) => Promise<boolean>;
   updateOrder: (orderId: string, input: UpdateAdminOrderInput) => Promise<boolean>;
@@ -1230,6 +1233,30 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   };
 
+  const createAdminOrder = async (input: CreateAdminOrderInput): Promise<boolean> => {
+    if (!adminSession) {
+      showToast('دسترسی محدود', 'ثبت فیش فقط برای مدیر مجاز است.');
+      return false;
+    }
+
+    try {
+      const result = await createAdminOrderRpc(input);
+      showToast(
+        'فیش ثبت شد',
+        `فیش #${result.number ?? ''} با موفقیت در فهرست سفارش‌ها ثبت شد.`
+      );
+      await refreshAdminData();
+      notifyBoard();
+      return true;
+    } catch (error) {
+      showToast(
+        'خطا در ثبت فیش',
+        error instanceof Error ? error.message : 'ثبت فیش ناموفق بود.'
+      );
+      return false;
+    }
+  };
+
   const applyOrderStatus = (orderId: string, dbStatus: string) => {
     if (adminSession) {
       void updateAdminOrderStatus(orderId, dbStatus)
@@ -1408,6 +1435,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     resolveCall,
     releaseAcceptedCall,
     createOrder,
+    createAdminOrder,
     cancelOrder,
     deleteOrder,
     updateOrder,

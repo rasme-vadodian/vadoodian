@@ -1,6 +1,6 @@
 # مستندات جامع معماری و اسکیمای پایگاه داده ودودیان
 
-> این سند مشخصات فنی کامل پایگاه داده PostgreSQL در سامانه Supabase را ارائه می‌دهد و وضعیت نهایی پس از اجرای مایگریشن‌های `0001` تا `0019` را توصیف می‌کند. این فایل برای راهنمایی دقیق مدل‌های هوش مصنوعی، کوئری‌نویسی و توسعه افزونه‌های جدید ایجاد شده است.
+> این سند مشخصات فنی کامل پایگاه داده PostgreSQL در سامانه Supabase را ارائه می‌دهد و وضعیت نهایی پس از اجرای مایگریشن‌های `0001` تا `0021` را توصیف می‌کند. این فایل برای راهنمایی دقیق مدل‌های هوش مصنوعی، کوئری‌نویسی و توسعه افزونه‌های جدید ایجاد شده است.
 
 ---
 
@@ -27,6 +27,8 @@
 | `0017_admin_update_order.sql` | RPC `admin_update_order` |
 | `0018_waiter_daily_calls_history.sql` | سابقه سفارش‌های ویتر و فیلتر روزانه فراخوان‌ها |
 | `0019_waiter_state_active_statuses.sql` | افزودن `confirmed`/`preparing` به سفارش‌های فعال `waiter_state` |
+| `0020_waiter_active_orders_scope.sql` | محدودکردن سفارش‌های جاری و سابقه به سفارش‌های امروز/چند روز اخیر خود ویتر |
+| `0021_admin_create_order.sql` | RPC `admin_create_order` برای ثبت دستی فیش توسط ادمین |
 
 ---
 
@@ -464,6 +466,7 @@
 | `admin_create_call` | `p_table_number integer, p_type text default 'call_waiter'` | ایجاد فراخوان دستی از پنل مدیریت برای میز |
 | `admin_update_order_status` | `p_order_id uuid, p_status text` | تغییر وضعیت سفارش از پنل مدیریت (پس از نرمال‌سازی وضعیت‌های مستعار در کلاینت) |
 | `admin_update_order` | `p_order_id uuid, p_items jsonb, p_note text default null, p_table_number integer default null, p_waiter_id uuid default null, p_payment_method text default null` | ویرایش کامل اقلام (تعداد/قیمت/افزودن/حذف)، یادداشت، میز، ویتر و روش پرداخت؛ بازمحاسبه جمع‌ها سمت سرور؛ وضعیت را تغییر نمی‌دهد |
+| `admin_create_order` | `p_table_number integer, p_items jsonb, p_note text default null, p_waiter_id uuid default null, p_payment_method text default null, p_status text default 'confirmed'` | ثبت دستی فیش جدید توسط ادمین با اقلام منو یا سفارشی، محاسبه ۱۰٪ حق سرویس سمت سرور، ایجاد نشست باز در صورت نیاز و انتخاب وضعیت اولیه `confirmed`/`delivered`/`paid` |
 | `admin_delete_order` | `p_order_id uuid` | حذف فیزیکی سفارش و (با cascade) اقلام و `delivery_calls` |
 | `admin_save_site_settings` | `p_payload jsonb` | ذخیره اتمیک تنظیمات صفحه اول و اسلایدهای بنر با اعتبارسنجی کامل (۱ تا ۱۰ اسلاید، بازه ۲ تا ۳۰ ثانیه) |
 

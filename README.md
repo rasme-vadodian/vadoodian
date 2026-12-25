@@ -292,6 +292,8 @@ npm start
 | `0017_admin_update_order.sql` | ویرایش کامل اقلام/میز/ویتر/پرداخت سفارش (`admin_update_order`) |
 | `0018_waiter_daily_calls_history.sql` | پاک‌سازی روزانه فراخوان‌ها و سابقه سفارش‌های ۵ روز اخیر ویتر |
 | `0019_waiter_state_active_statuses.sql` | نمایش سفارش‌های `confirmed` و `preparing` در کارتابل ویتر |
+| `0020_waiter_active_orders_scope.sql` | محدودکردن سفارش‌های جاری/سابقه پنل ویتر و اصلاح ثبت تحویل |
+| `0021_admin_create_order.sql` | ثبت دستی فیش جدید توسط ادمین (`admin_create_order`) |
 
 ---
 

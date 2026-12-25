@@ -111,7 +111,7 @@
 1. **احراز هویت استاندارد:** `supabase.auth.signInWithPassword()`؛ سپس نقش کاربر از `public.staff` (`auth_user_id = user.id`) بررسی می‌شود و فقط رکورد `role = 'admin'` و `is_active = true` پذیرفته می‌شود.
 2. **تشخیص ورود یکپارچه:** در `AdminLogin` اگر ورودی شامل `@` باشد ورود ادمین و در غیر این صورت ورود پرسنل با کد کاربری انجام می‌شود. مسیر `/waiter/login` نیز صفحه اختصاصی `StaffLogin` را نشان می‌دهد.
 3. **دسترسی RLS مستقیم:** طبق مایگریشن `0003_admin_auth.sql` و مایگریشن‌های بعدی، ادمین تاییدشده از طریق `public.is_admin()` به تمام جداول و RPCهای مدیریتی دسترسی دارد.
-4. **مدیریت سفارش:** `admin_update_order_status`, `admin_update_order` (ویرایش اقلام/قیمت/میز/ویتر/روش پرداخت با بازمحاسبه سمت سرور), `admin_delete_order`, `admin_create_call`.
+4. **مدیریت سفارش:** `admin_update_order_status`, `admin_update_order` (ویرایش اقلام/قیمت/میز/ویتر/روش پرداخت با بازمحاسبه سمت سرور), `admin_create_order` (ثبت دستی فیش جدید با اقلام منو/سفارشی), `admin_delete_order`, `admin_create_call`.
 5. **مدیریت منو/میز/پرسنل:** متدهای مستقیم روی `categories`/`menu_items` برای منو، `admin_add_table`/`admin_delete_table`, `admin_upsert_staff`/`admin_delete_waiter` (غیرفعال‌سازی) و `admin_create_call`.
 6. **تنظیمات صفحه اول:** خواندن مستقیم `site_settings` و `hero_slides`؛ ذخیره اتمیک از طریق RPC `admin_save_site_settings`.
 7. **کتابخانه رسانه:** آپلود/حذف/همگام‌سازی از APIهای داخلی سرور با هدر `Authorization: Bearer <Supabase access_token>`؛ در صورت خطای سرور، فهرست رسانه‌ها از Supabase با RLS ادمین خوانده می‌شود (fallback).

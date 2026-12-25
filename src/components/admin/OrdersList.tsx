@@ -4,6 +4,7 @@ import { Order } from '../../types';
 import { printReceipt } from '../../shared/print/receipt';
 import { buildRecentDays, persianDayLabel, tehranDateKey } from '../../shared/date';
 import { OrderEditModal } from './OrderEditModal';
+import { OrderCreateModal } from './OrderCreateModal';
 
 export const OrdersList: React.FC = () => {
   const {
@@ -29,6 +30,7 @@ export const OrdersList: React.FC = () => {
   const [editingOrder, setEditingOrder] = useState<Order | null>(null);
   const [printingOrderId, setPrintingOrderId] = useState<string | null>(null);
   const [printingInvoice, setPrintingInvoice] = useState(false);
+  const [createOrderOpen, setCreateOrderOpen] = useState(false);
 
   // Orders of the selected day (or all loaded days)
   const dayFilteredOrders = orders.filter((order) => {
@@ -198,7 +200,17 @@ export const OrdersList: React.FC = () => {
         </div>
 
         {/* Search & Refresh Tools */}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap">
+          <button
+            type="button"
+            onClick={() => setCreateOrderOpen(true)}
+            className="flex items-center gap-1.5 px-3.5 py-2 bg-[#BD8655] hover:bg-[#9A6A3F] text-white rounded-xl text-sm font-bold transition-colors shrink-0 cursor-pointer shadow-xs"
+            title="ثبت دستی فیش جدید"
+          >
+            <span className="material-symbols-outlined text-lg">add_circle</span>
+            <span>افزودن فیش</span>
+          </button>
+
           <div className="relative flex-1 sm:w-72">
             <span className="material-symbols-outlined absolute right-3 top-1/2 -translate-y-1/2 text-[#6E6B67] text-xl pointer-events-none">
               search
@@ -441,6 +453,9 @@ export const OrdersList: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {/* Create Order Modal */}
+      {createOrderOpen && <OrderCreateModal onClose={() => setCreateOrderOpen(false)} />}
 
       {/* Edit Order Modal */}
       {editingOrder && (

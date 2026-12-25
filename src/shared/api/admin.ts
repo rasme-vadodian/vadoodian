@@ -218,6 +218,48 @@ export interface UpdateAdminOrderInput {
   paymentMethod?: 'pos' | 'online' | 'cash' | null;
 }
 
+export interface CreateAdminOrderInput extends UpdateAdminOrderInput {
+  tableNumber: number;
+  status?: 'confirmed' | 'delivered' | 'paid';
+}
+
+export interface CreateAdminOrderResult {
+  orderId: string;
+  number?: number;
+  total?: number;
+}
+
+export async function createAdminOrder(
+  input: CreateAdminOrderInput
+): Promise<CreateAdminOrderResult> {
+  const { data, error } = await supabase.rpc('admin_create_order', {
+    p_table_number: input.tableNumber,
+    p_items: input.items,
+    p_note: input.note ?? null,
+    p_waiter_id: input.waiterId ?? null,
+    p_payment_method: input.paymentMethod ?? null,
+    p_status: input.status ?? 'confirmed',
+  });
+  if (error) throw new Error(error.message);
+  const payload = data as {
+    ok?: boolean;
+    message?: string;
+    orderId?: string;
+    number?: number;
+    total?: number;
+  };
+  if (!payload?.ok || !payload.orderId) {
+    throw new Error(payload?.message || 'ثبت فیش ناموفق بود.');
+  }
+
+  notifyOrdersChanged();
+  return {
+    orderId: payload.orderId,
+    number: payload.number,
+    total: payload.total,
+  };
+}
+
 export async function updateAdminOrder(
   orderId: string,
   input: UpdateAdminOrderInput
