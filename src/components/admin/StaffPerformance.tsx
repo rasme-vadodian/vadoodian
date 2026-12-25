@@ -159,8 +159,8 @@ export const StaffPerformance: React.FC = () => {
                 onChange={(e) => setRole(e.target.value as StaffRoleOption)}
                 className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF2EC]/50 border border-[#EADBCE] text-base text-[#1E1B18] outline-none focus:bg-white focus:border-[#002252] transition-all font-bold"
               >
-                <option value="waiter">ویتر (سرو سالن)</option>
-                <option value="barista">باریستا (آمادهسازی سفارش)</option>
+                <option value="waiter">ویتر</option>
+                <option value="barista">باریستا</option>
               </select>
             </div>
           </div>
