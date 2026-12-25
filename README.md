@@ -211,6 +211,7 @@ node scripts/db.mjs run supabase/migrations/0020_waiter_active_orders_scope.sql
 node scripts/db.mjs run supabase/migrations/0021_admin_create_order.sql
 node scripts/db.mjs run supabase/migrations/0022_waiter_update_order.sql
 node scripts/db.mjs run supabase/migrations/0023_site_settings_instagram.sql
+node scripts/db.mjs run supabase/migrations/0024_fix_site_settings_delete.sql
 ```
 
 ### گام ۴: تزریق داده‌های منو (Seed Data)
@@ -300,6 +301,7 @@ npm start
 | `0021_admin_create_order.sql` | ثبت دستی فیش جدید توسط ادمین (`admin_create_order`) |
 | `0022_waiter_update_order.sql` | ویرایش اقلام فیش توسط ویتر قبل از بستن فیش (`waiter_update_order`) و افزودن `menuItemId` به `waiter_state` |
 | `0023_site_settings_instagram.sql` | افزودن لینک اینستاگرام به تنظیمات صفحه اول منو (`instagram_url`) |
+| `0024_fix_site_settings_delete.sql` | اصلاح حذف اسلایدها با شرط `WHERE` برای سازگاری با safeupdate |
 
 ---
 
