@@ -379,14 +379,6 @@ export const WaiterWorkspace: React.FC = () => {
             >
               <span className="material-symbols-outlined text-lg">graphic_eq</span>
             </button>
-
-            <div className="flex items-center gap-2 bg-[#001A41]/80 px-2.5 py-1 rounded-full border border-white/10">
-              <span className="relative flex h-2.5 w-2.5">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
-              </span>
-              <span className="text-xs font-mono text-[#D8E2FF]">آنلاین</span>
-            </div>
           </div>
         </div>
 
@@ -427,77 +419,57 @@ export const WaiterWorkspace: React.FC = () => {
         </div>
       </header>
 
-      {/* KPI Active Calls Strip */}
-      <section className="w-full px-4 py-3 bg-[#FAF2EC] border-b border-[#EADBCE]">
-        <div className="bg-white p-3 rounded-2xl border border-[#EADBCE] shadow-xs flex items-center justify-between w-full">
-          <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-xl bg-red-100 text-red-700 flex items-center justify-center shrink-0">
-              <span className={`material-symbols-outlined text-2xl ${pendingCalls.length ? 'animate-bounce' : ''}`}>
-                notifications_active
+      {/* Compact Status Strip: Active Calls + Availability */}
+      <section className="px-4 pt-2.5 pb-2 bg-[#FAF2EC] border-b border-[#EADBCE]">
+        <div className="bg-white rounded-2xl border border-[#EADBCE] shadow-xs px-3 py-2 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <span
+              className={`material-symbols-outlined text-xl shrink-0 ${
+                pendingCalls.length ? 'text-red-600 animate-bounce' : 'text-red-400'
+              }`}
+            >
+              notifications_active
+            </span>
+            <div className="flex items-center gap-1.5 min-w-0">
+              <span className="text-xs font-bold text-[#1E1B18] whitespace-nowrap">فراخوان‌های فعال</span>
+              <span className="flex items-baseline gap-0.5 bg-red-50 border border-red-200 px-1.5 py-0.5 rounded-lg text-red-700 shrink-0">
+                <span className="text-sm font-bold font-mono leading-none">
+                  {toPersianDigits(pendingCalls.length)}
+                </span>
+                <span className="text-[10px] font-bold leading-none">میز</span>
               </span>
-            </div>
-            <div>
-              <span className="text-base font-bold text-[#1E1B18] block leading-tight">فراخوان‌های فعال</span>
-              <span className="text-xs text-[#6E6B67]">نیازمند مراجعه سریع سر میز</span>
             </div>
           </div>
 
-          <div className="flex items-baseline gap-1.5 bg-red-50 border border-red-200 px-3.5 py-1.5 rounded-xl text-red-700">
-            <span className="text-2xl font-bold font-mono">{toPersianDigits(pendingCalls.length)}</span>
-            <span className="text-xs font-bold">میز</span>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <span
+              className={`text-[11px] font-bold whitespace-nowrap ${
+                isAvailable ? 'text-emerald-700' : 'text-amber-700'
+              }`}
+            >
+              {isAvailable ? 'در دسترس' : 'در دسترس نیستم'}
+            </span>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={isAvailable}
+              onClick={() => void handleToggleAvailability()}
+              className={`shrink-0 w-11 h-6 rounded-full p-0.5 flex items-center transition-colors cursor-pointer ${
+                isAvailable ? 'bg-emerald-600' : 'bg-amber-500'
+              }`}
+              title="تغییر در دسترس بودن"
+            >
+              <span
+                className={`w-5 h-5 rounded-full bg-white shadow-sm transform transition-transform ${
+                  isAvailable ? '-translate-x-5' : 'translate-x-0'
+                }`}
+              />
+            </button>
           </div>
         </div>
       </section>
 
-      <main className="px-4 mt-3 space-y-5 flex-1">
-        {/* Availability Switch */}
-        <section
-          className={`rounded-2xl border p-3.5 flex items-center justify-between gap-3 ${
-            isAvailable
-              ? 'bg-emerald-50 border-emerald-200'
-              : 'bg-amber-50 border-amber-200'
-          }`}
-        >
-          <div className="flex items-center gap-3 min-w-0">
-            <div
-              className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${
-                isAvailable ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-800'
-              }`}
-            >
-              <span className="material-symbols-outlined text-2xl">
-                {isAvailable ? 'person_check' : 'person_off'}
-              </span>
-            </div>
-            <div className="min-w-0">
-              <h3 className="font-bold text-base text-[#1E1B18] leading-tight">
-                {isAvailable ? 'در دسترس' : 'در دسترس نیستید'}
-              </h3>
-              <p className="text-xs text-[#6E6B67] leading-snug">
-                {isAvailable
-                  ? 'سفارشهای آماده به صورت چرخشی به شما اختصاص مییابد.'
-                  : 'در استراحت هستید؛ سفارشی به شما اختصاص داده نخواهد شد.'}
-              </p>
-            </div>
-          </div>
-
-          <button
-            type="button"
-            role="switch"
-            aria-checked={isAvailable}
-            onClick={() => void handleToggleAvailability()}
-            className={`shrink-0 w-14 h-8 rounded-full p-1 flex items-center transition-colors cursor-pointer ${
-              isAvailable ? 'bg-emerald-600' : 'bg-amber-500'
-            }`}
-            title="تغییر در دسترس بودن"
-          >
-            <span
-              className={`w-6 h-6 rounded-full bg-white shadow-sm transform transition-transform ${
-                isAvailable ? '-translate-x-6' : 'translate-x-0'
-              }`}
-            />
-          </button>
-        </section>
-
+      <main className="px-4 mt-3 space-y-4 flex-1">
         {/* Ready Delivery Calls */}
         <section className="space-y-2.5">
           <div className="flex items-center justify-between px-1">
