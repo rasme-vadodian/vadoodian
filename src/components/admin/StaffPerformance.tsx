@@ -76,11 +76,6 @@ export const StaffPerformance: React.FC = () => {
           </p>
         </div>
 
-        <div className="flex items-center gap-2 self-start sm:self-center">
-          <span className="px-4 py-1.5 rounded-xl bg-[#FAF2EC] border border-[#EADBCE] text-base text-[#002252] font-bold">
-            پرسنل حاضر: {toPersianDigits(waiters.length)} نفر
-          </span>
-        </div>
       </div>
 
       {/* Section 1: Add / Edit Waiter Form Card (Image 2) */}
